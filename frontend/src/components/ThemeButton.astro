@@ -1,0 +1,7 @@
+---
+const { extra = '' } = Astro.props;
+---
+<button type="button" class={`util-btn ${extra}`} data-theme-toggle aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro">
+  <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>
+  <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
+</button>

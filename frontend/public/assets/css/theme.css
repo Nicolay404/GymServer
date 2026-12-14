@@ -1,0 +1,91 @@
+/* ==========================================================================
+   Modo oscuro, búsqueda rápida, luz en tarjetas y transiciones entre pantallas
+   ========================================================================== */
+
+/* Transición suave al navegar (navegadores compatibles) */
+@view-transition { navigation: auto; }
+.c-sidebar { view-transition-name: sidebar; }
+::view-transition-old(root) { animation: vtOut .18s ease both; }
+::view-transition-new(root) { animation: vtIn .32s cubic-bezier(.16, 1, .3, 1) both; }
+html.theming::view-transition-old(root) { animation: none; }
+html.theming::view-transition-new(root) { animation: reveal .6s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes vtOut { to { opacity: 0; } }
+@keyframes vtIn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes reveal { from { clip-path: circle(0 at var(--tx) var(--ty)); } to { clip-path: circle(150vmax at var(--tx) var(--ty)); } }
+
+/* Luz que sigue al cursor */
+.panel, .mv-card, .band-item, .stat { position: relative; }
+.panel::after, .mv-card::after, .band-item::after, .stat::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(242, 84, 27, .09), transparent 65%);
+}
+.panel:hover::after, .mv-card:hover::after, .band-item:hover::after, .stat:hover::after { opacity: 1; }
+
+/* Búsqueda rápida */
+.util-btn.is-search { width: auto; display: inline-flex; gap: 8px; padding: 0 14px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+.palette { width: min(520px, 92vw); margin: 14vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: 0 40px 90px -20px rgba(0, 0, 0, .5); }
+.palette[open] { animation: paletteIn .28s cubic-bezier(.16, 1, .3, 1); }
+.palette::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blur(6px); }
+.palette input { width: 100%; height: 56px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: 500 16px var(--f-body); outline: 0; }
+.palette ul { list-style: none; margin: 0; padding: 8px; }
+.palette a { display: block; padding: 11px 14px; border-radius: 10px; color: inherit; text-decoration: none; font-weight: 600; font-size: 14px; }
+.palette a.on, .palette a:hover { background: var(--accent); color: #fff; }
+@keyframes paletteIn { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
+
+.theme-moon, [data-theme="dark"] .theme-sun { display: inline; }
+.theme-sun, [data-theme="dark"] .theme-moon { display: none; }
+
+/* ---------- Modo oscuro ---------- */
+[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #f3f1ec; --ink-2: #d9d6cf; --text: #ebe8e2; --muted: #9d998f;
+    --paper: #0f0f12; --paper-light: #1c1c21; --surface: #17171b; --surface-sand: #2a2a30;
+    --line: #2e2e35; --line-2: #26262c;
+    --accent: #ff6a2b; --accent-hover: #ff8148; --accent-soft: rgba(255, 106, 43, .16);
+    --ok: #4ade80; --ok-soft: rgba(74, 222, 128, .14);
+    --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .14);
+    --bad: #f87171; --bad-soft: rgba(248, 113, 113, .15);
+    --info: #93c5fd; --info-soft: rgba(96, 165, 250, .16);
+    --shadow: 0 2px 12px -4px rgba(0, 0, 0, .6);
+    --shadow-up: 0 18px 40px -16px rgba(0, 0, 0, .8);
+}
+[data-theme="dark"] .app-body { --canvas: #0f0f12; }
+[data-theme="dark"] .c-sidebar, [data-theme="dark"] .util-btn, [data-theme="dark"] .title-orb,
+[data-theme="dark"] .table-tools, [data-theme="dark"] .table-shell { background: var(--surface); border-color: var(--line); }
+[data-theme="dark"] .c-nav li a { color: #c9c6bf; }
+[data-theme="dark"] .c-nav li.is-active a { color: var(--accent); }
+[data-theme="dark"] .c-ico { color: #a8a49b; }
+[data-theme="dark"] .c-nav li.is-active .c-ico { color: #fff; }
+[data-theme="dark"] .c-topbar { background: rgba(15, 15, 18, .85); }
+[data-theme="dark"] .search, [data-theme="dark"] .table-wrap:not(.in-shell) { background: var(--surface-sand); border-color: var(--line); }
+[data-theme="dark"] .table-wrap:not(.in-shell) { background: var(--surface); }
+[data-theme="dark"] .table tbody tr:nth-child(even) { background: rgba(255, 255, 255, .018); }
+[data-theme="dark"] .table tbody tr:hover { background: rgba(255, 106, 43, .07); }
+[data-theme="dark"] .table th { background: #1c1c21; }
+[data-theme="dark"] .form input:not([type="checkbox"]), [data-theme="dark"] .form select, [data-theme="dark"] .form textarea,
+[data-theme="dark"] .qty { background: #101013; color: var(--text); border-color: var(--line); }
+[data-theme="dark"] .form-group.has-error input, [data-theme="dark"] .form-group.has-error select { border-color: var(--bad); background: #221314; }
+[data-theme="dark"] .danger-zone { background: #1f1214; border-color: #5b2326; }
+[data-theme="dark"] .alert-success { border-color: #1f4d33; }
+[data-theme="dark"] .alert-error { border-color: #5b2326; }
+[data-theme="dark"] .alert-warn { border-color: #5a4512; }
+[data-theme="dark"] .skip-link, [data-theme="dark"] .c-user-av, [data-theme="dark"] .member-mono-avatar,
+[data-theme="dark"] .locker-occupied, [data-theme="dark"] .btn-secondary:hover { color: #111114; }
+[data-theme="dark"] .c-user-av, [data-theme="dark"] .member-mono-avatar { background: #f3f1ec; }
+[data-theme="dark"] .btn-danger { color: #1c0b0b; }
+[data-theme="dark"] .lk-occupied, [data-theme="dark"] .mv-tag { color: #ffb48f; }
+[data-theme="dark"] .bar { background: #3a3a42; }
+[data-theme="dark"] .bar.is-peak { background: var(--accent); }
+[data-theme="dark"] .footer .node-strip { background: var(--surface); border-color: var(--line); }
+
+/* Login en oscuro */
+[data-theme="dark"] .login-frame { background: var(--surface); }
+[data-theme="dark"] .lf-form input { background: #101013; border-color: var(--line); color: var(--text); }
+[data-theme="dark"] .lf-back-pill { background: var(--paper-light); }
+.login-theme { position: fixed; top: 18px; right: 18px; z-index: 50; }
+
+@media (max-width: 720px) { .util-btn.is-search span { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+    .palette[open] { animation: none; }
+}

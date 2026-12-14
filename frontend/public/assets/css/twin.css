@@ -1,0 +1,90 @@
+/* Gemelo digital del vestidor: sala en 3D hecha solo con CSS */
+.twin { margin-bottom: 20px; padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); animation: appRise .5s var(--ease) both; }
+.twin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+.twin-head h2 { font-size: 19px; }
+.twin-head p { margin: 6px 0 0; font-size: 13px; }
+.twin-live { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px; background: var(--ok-soft); color: var(--ok); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.twin-live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: twinPulse 1.6s ease-in-out infinite; }
+.twin-live.is-off { background: var(--bad-soft); color: var(--bad); }
+.twin-body { display: grid; grid-template-columns: 1fr 260px; gap: 18px; }
+
+.twin-stage { perspective: 1300px; overflow: hidden; border-radius: 18px; padding: 26px 8px 0; background: linear-gradient(var(--paper) 62%, var(--surface-sand)); }
+.twin-room { position: relative; display: flex; justify-content: center; align-items: flex-end; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease); padding-bottom: 128px; }
+.twin-wall { position: relative; z-index: 2; padding: 12px 10px 14px; border-radius: 14px 14px 4px 4px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 24px 30px -18px rgba(0, 0, 0, .35); }
+.wall-men { transform: rotateY(26deg); transform-origin: right center; }
+.wall-general { transform: rotateY(-26deg); transform-origin: left center; }
+.wall-name { margin: 0 0 10px; text-align: center; font: 700 12px var(--f-display); color: var(--muted); }
+.wall-doors { display: grid; grid-template-columns: repeat(2, 84px); gap: 10px; }
+.twin-floor { position: absolute; left: -10%; right: -10%; bottom: -78px; height: 210px; transform: rotateX(76deg); transform-origin: center top; background: repeating-linear-gradient(90deg, transparent 0 58px, var(--line) 58px 60px), repeating-linear-gradient(0deg, transparent 0 38px, var(--line) 38px 40px); opacity: .8; }
+.twin-bench { position: absolute; left: 34%; right: 34%; top: 122px; height: 30px; border-radius: 8px; background: var(--muted); opacity: .45; box-shadow: 0 14px 0 -8px rgba(0, 0, 0, .25); }
+
+.door { position: relative; width: 84px; height: 128px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 500px; animation: twinIn .5s var(--ease) calc(var(--i) * 70ms) both; }
+.door-inside { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 6px; border-radius: 8px; background: linear-gradient(180deg, #2a2a31, #15151a); }
+.door-avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 11px var(--f-display); color: #fff; background: var(--accent); }
+.door-avatar:empty { visibility: hidden; }
+.door-bag { width: 36px; height: 30px; border-radius: 10px 10px 6px 6px; background: #4b4b55; opacity: 0; }
+.is-occupied .door-bag, .is-late .door-bag { opacity: 1; }
+.door-leaf { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 6px 10px; border-radius: 8px; border: 1.5px solid var(--line); background: linear-gradient(105deg, var(--surface) 30%, var(--surface-sand)); color: var(--ink); transform-origin: left center; transition: transform .6s var(--ease), background .4s, border-color .4s; backface-visibility: hidden; }
+.door-vents { width: 34px; height: 14px; background: repeating-linear-gradient(0deg, var(--muted) 0 2px, transparent 2px 6px); opacity: .45; }
+.door-code { font-weight: 700; font-size: 13px; }
+.door-led { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.door-handle { position: absolute; right: 8px; top: 46%; width: 4px; height: 18px; border-radius: 3px; background: var(--muted); }
+.door:hover .door-leaf { transform: rotateY(-24deg); }
+.door.is-open .door-leaf { transform: rotateY(-112deg); }
+.is-occupied .door-leaf { border-color: var(--accent); background: linear-gradient(105deg, var(--surface) 10%, var(--accent-soft)); }
+.is-occupied .door-led { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.is-late .door-leaf { border-color: var(--bad); background: var(--bad-soft); }
+.is-late .door-led { background: var(--bad); box-shadow: 0 0 10px var(--bad); animation: twinPulse .9s ease-in-out infinite; }
+.is-maintenance .door-leaf { background: repeating-linear-gradient(45deg, var(--surface-sand) 0 6px, var(--surface) 6px 12px); }
+.is-maintenance .door-led { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+.door.is-changed { animation: twinChanged 1.6s var(--ease); }
+
+.twin-panel { position: relative; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--paper); }
+.twin-panel h3 { font-size: 24px; margin: 0 0 8px; }
+.twin-panel h4 { margin: 18px 0 8px; font-size: 13px; }
+.twin-legend, .twin-feed { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.twin-legend li { display: flex; align-items: center; gap: 9px; padding: 5px 0; }
+.twin-legend b { margin-left: auto; }
+.twin-legend i { width: 10px; height: 10px; border-radius: 50%; }
+.tl-available { background: var(--ok); } .tl-occupied { background: var(--accent); }
+.tl-maintenance { background: var(--warn); } .tl-late { background: var(--bad); }
+.twin-feed li { padding: 7px 0; border-top: 1px solid var(--line-2); animation: appRise .35s var(--ease) both; }
+.twin-state { display: inline-block; padding: 4px 11px; border-radius: 99px; background: var(--surface-sand); font-size: 12px; font-weight: 600; }
+.twin-panel dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 16px 0; font-size: 13px; }
+.twin-panel dt { color: var(--muted); }
+.twin-panel dd { margin: 0; text-align: right; font-weight: 600; }
+.twin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.twin-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+[data-twin-detail] { animation: appRise .3s var(--ease) both; }
+
+@keyframes twinIn { from { opacity: 0; transform: translateY(14px) scale(.92); } }
+@keyframes twinPulse { 50% { opacity: .3; } }
+@keyframes twinChanged { 0%, 60% { filter: drop-shadow(0 0 10px var(--accent)); transform: scale(1.08); } 100% { filter: none; transform: none; } }
+@media (max-width: 1120px) { .twin-body { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+    .twin-room { flex-direction: column; align-items: center; gap: 14px; padding-bottom: 14px; }
+    .wall-men, .wall-general { transform: none; }
+    .twin-floor { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .twin *, .door { animation: none !important; transition: none !important; } }
+
+/* Compacto */
+.twin { padding: 14px 16px; margin-bottom: 14px; }
+.twin-head { margin-bottom: 8px; }
+.twin-head h2 { font-size: 14px; }
+.twin-head p { font-size: 12px; margin-top: 2px; }
+.twin-stage { padding-top: 12px; }
+.twin-room { padding-bottom: 62px; }
+.wall-doors { grid-template-columns: repeat(2, 60px); gap: 7px; }
+.door { width: 60px; height: 86px; }
+.door-leaf, .door-inside { padding: 7px 4px; }
+.door-vents { height: 8px; width: 26px; }
+.door-code { font-size: 11px; }
+.door-handle { height: 13px; }
+.door-bag { width: 26px; height: 20px; }
+.door-avatar { width: 24px; height: 24px; font-size: 9px; }
+.twin-floor { bottom: -82px; height: 160px; }
+.twin-bench { top: 76px; height: 20px; }
+.twin-panel { padding: 13px; }
+.twin-panel h3 { font-size: 18px; }
+.twin-legend li { padding: 2px 0; }

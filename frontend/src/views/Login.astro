@@ -1,6 +1,7 @@
 ---
 import Logo from '../components/Logo.astro';
 import Csrf from '../components/Csrf.astro';
+import ThemeButton from '../components/ThemeButton.astro';
 import { asset, optional, url } from '../lib/h';
 
 const { data, ctx } = Astro.props;
@@ -19,9 +20,12 @@ const vid2 = optional('/assets/video/forja-hero-2.mp4');
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href={asset('/assets/css/style.css')}>
+  <link rel="stylesheet" href={asset('/assets/css/theme.css')}>
+  <script is:inline src={asset('/assets/js/theme.js')}></script>
 </head>
 <body class="login-stage-body">
 <div class="login-backdrop" aria-hidden="true"></div>
+<ThemeButton extra="login-theme" />
 <main class="login-shell">
   <div class="login-frame">
     <section class="login-visual" data-login-reel>

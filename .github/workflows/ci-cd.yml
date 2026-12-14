@@ -84,7 +84,7 @@ jobs:
           echo "🔒 Buscando patrones de seguridad comunes..."
           # Buscar LLAMADAS a funciones peligrosas (con límite de palabra para no
           # confundir PDOStatement::execute() con exec()). Se añaden proc_open y popen.
-          if grep -rnE "\b(eval|exec|system|shell_exec|passthru|proc_open|popen)\s*\(" --include="*.php" . | grep -vE "\->(eval|exec)"; then
+          if grep -rnE "\b(eval|exec|system|shell_exec|passthru|proc_open|popen)\s*\(" --include="*.php" --exclude-dir=vendor --exclude-dir=node_modules . | grep -vE "\->(eval|exec)"; then
             echo "⚠️ Se encontraron funciones potencialmente peligrosas"
             exit 1
           fi

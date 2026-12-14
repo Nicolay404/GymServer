@@ -13,31 +13,33 @@ jobs:
   security-analysis:
     name: Deep Security Analysis
     runs-on: ubuntu-latest
-    
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
     steps:
       - name: Checkout código
         uses: actions/checkout@v4
-      
+        with:
+          fetch-depth: 0  # historial completo para buscar secretos
+
       - name: Configurar PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.1'
           extensions: pdo, pdo_pgsql
-      
+
       - name: Análisis de vulnerabilidades con Snyk
+        # Solo se ejecuta si el repositorio tiene configurado el secreto SNYK_TOKEN
+        if: env.SNYK_TOKEN != ''
         uses: snyk/actions/php@master
         continue-on-error: true
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           args: --severity-threshold=high
-      
+
       - name: Buscar secretos expuestos
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          base: ${{ github.event.repository.default_branch }}
-          head: HEAD
         continue-on-error: true
       
       - name: Análisis de dependencias

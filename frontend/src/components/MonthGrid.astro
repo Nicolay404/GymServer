@@ -1,0 +1,29 @@
+---
+/** Cuadrícula de un mes. events: { 'AAAA-MM-DD': [{ label, title, href, tone }] } */
+import { isoDate } from '../lib/h';
+
+const { year, month, events } = Astro.props;
+const names = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const first = new Date(year, month, 1);
+const blanks = (first.getDay() + 6) % 7;
+const total = new Date(year, month + 1, 0).getDate();
+const today = isoDate();
+---
+<div class="month">
+  <p class="month-name">{names[first.getMonth()]} {first.getFullYear()}</p>
+  <div class="month-grid">
+    {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => <span class="month-dow">{d}</span>)}
+    {Array.from({ length: blanks }, () => <span></span>)}
+    {Array.from({ length: total }, (_, i) => {
+      const iso = isoDate(new Date(year, month, i + 1));
+      const list = events[iso] ?? [];
+      return (
+        <div class={`month-day${iso === today ? ' is-today' : ''}${iso < today ? ' is-past' : ''}`}>
+          <b>{i + 1}</b>
+          {list.slice(0, 3).map((e: any) => <a class={`month-ev ${e.tone ?? ''}`} href={e.href} title={e.title}>{e.label}</a>)}
+          {list.length > 3 && <small>+{list.length - 3}</small>}
+        </div>
+      );
+    })}
+  </div>
+</div>

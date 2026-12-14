@@ -32,6 +32,7 @@ class RoutineController extends CrudController
         return [
             'title' => 'Rutinas',
             'singular' => 'Rutina',
+            'createLabel' => 'Nueva rutina',
             'number' => '10',
             'subtitle' => 'Planes de entrenamiento por miembro, con ejercicios por día.',
             'hasShow' => true,

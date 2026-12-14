@@ -35,7 +35,8 @@ docker logs --tail 3 forja-servidor      # las peticiones llegan desde 192.168.5
 1. **Dashboard**: KPIs, afluencia por hora, ocupación de casilleros, top de tienda y alertas.
 2. **Accesos** → "Registrar entrada" con *Carlos López* → **denegado: membresía vencida** (la regla se valida en el SERVIDOR).
 3. **Pagos** → cobrar el plan Mensual a Carlos → volver a Accesos → ahora **permitido**. Registrar salida.
-4. **Casilleros**: asignar uno a un miembro que ya tiene otro → error de negocio. Liberar H-02 (vencido).
+4. **Casilleros** → *gemelo digital*: abre dos ventanas del navegador en esta pantalla. En una, toca la puerta H-02 (vencido) y pulsa **Liberar**; en la otra se actualiza sola en unos segundos (dos clientes, un mismo servidor). Luego intenta asignar uno a un miembro que ya tiene otro → error de negocio.
+   Si preguntan: es un gemelo alimentado por la base de datos, preparado para conectar sensores.
 5. **Rutinas** → "Ejercicios": plan semanal; agregar un ejercicio.
 6. **Dieta semanal** → "Ver semana": cuadrícula día × comida con total calórico (verde = ±10 % del objetivo). Mostrar el **consentimiento de datos de salud** obligatorio.
 7. **Productos** → vender 2 unidades (el stock baja; con stock insuficiente se rechaza). Alertas "Reponer" o "Vencido".

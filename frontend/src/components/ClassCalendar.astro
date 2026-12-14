@@ -1,0 +1,78 @@
+---
+/** Calendario de clases: semana por horas y vista de mes. Las clases se dibujan con 60 min. */
+import MonthGrid from './MonthGrid.astro';
+import { url, isoDate, addDays, todayNum } from '../lib/h';
+
+const { rows } = Astro.props;
+const keys = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
+const dayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const runs = (text: string, d: number) => {
+  const t = norm(text);
+  const range = t.match(/(lun|mar|mie|jue|vie|sab|dom)\w*\s+a\s+(lun|mar|mie|jue|vie|sab|dom)/);
+  return range ? d >= keys.indexOf(range[1]) && d <= keys.indexOf(range[2]) : t.includes(keys[d]);
+};
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const classes = rows.map((r: any, i: number) => ({ ...r, start: minutes(String(r.schedule_time)), tone: `c${i % 5}` }));
+const firstHour = Math.min(7, ...classes.map((c: any) => Math.floor(c.start / 60)));
+const lastHour = Math.max(21, ...classes.map((c: any) => Math.ceil((c.start + 60) / 60)));
+const hours = Array.from({ length: lastHour - firstHour }, (_, i) => firstHour + i);
+const hasSunday = classes.some((c: any) => runs(String(c.schedule_days), 6));
+const days = Array.from({ length: hasSunday ? 7 : 6 }, (_, i) => i);
+const today = todayNum() - 1;
+const monday = addDays(isoDate(), -today);
+const now = new Date();
+const nowTop = (now.getHours() * 60 + now.getMinutes()) / 60 - firstHour;
+const showNow = nowTop >= 0 && nowTop <= hours.length;
+
+// Clases que coinciden en el tiempo comparten el ancho de la columna
+const layout = (d: number) => {
+  const list = classes.filter((c: any) => runs(String(c.schedule_days), d)).sort((a: any, b: any) => a.start - b.start);
+  return list.map((c: any) => {
+    const overlap = list.filter((o: any) => Math.abs(o.start - c.start) < 60);
+    return { ...c, width: 100 / overlap.length, left: overlap.indexOf(c) * (100 / overlap.length) };
+  });
+};
+
+const monthEvents: Record<string, any[]> = {};
+const count = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+for (let n = 1; n <= count; n++) {
+  const date = new Date(now.getFullYear(), now.getMonth(), n);
+  const d = (date.getDay() + 6) % 7;
+  monthEvents[isoDate(date)] = layout(d).map((c: any) => ({
+    label: `${String(c.schedule_time).slice(0, 5)} ${c.name}`, title: `${c.name} · ${c.instructor}`, href: url('class', 'edit', { id: c.id }), tone: c.tone,
+  }));
+}
+---
+<section class="cal">
+  <input type="checkbox" id="cal-big" class="cal-radio">
+  <input type="radio" name="cal-view" id="cal-week" class="cal-radio" checked>
+  <input type="radio" name="cal-view" id="cal-month" class="cal-radio">
+  <header class="cal-head">
+    <h2>Calendario de clases</h2>
+    <div class="cal-tools"><label for="cal-big" class="cal-zoom"><span class="z-more">Ampliar</span><span class="z-less">Compactar</span></label><div class="cal-switch"><label for="cal-week">Semana</label><label for="cal-month">Mes</label></div></div>
+  </header>
+
+  <div class="cal-week" style={`--days:${days.length}`}>
+    <div class="cal-row cal-days">
+      <span></span>
+      {days.map((d) => <div class={d === today ? 'is-today' : ''}><small>{dayNames[d].slice(0, 3)}</small><b>{Number(addDays(monday, d).slice(8, 10))}</b></div>)}
+    </div>
+    <div class="cal-row cal-body">
+      <div class="cal-hours">{hours.map((h) => <span class="mono">{String(h).padStart(2, '0')}:00</span>)}</div>
+      {days.map((d) => (
+        <div class={`cal-col${d === today ? ' is-today' : ''}`} style={`height:calc(var(--hour) * ${hours.length})`}>
+          {layout(d).map((c: any, i: number) => (
+            <a class={`cal-ev ${c.tone}`} href={url('class', 'edit', { id: c.id })} title={`${c.name} · ${c.instructor} · ${c.capacity} cupos`}
+              style={`top:calc(var(--hour) * ${(c.start / 60) - firstHour});left:calc(${c.left}% + 3px);width:calc(${c.width}% - 6px);--i:${d + i}`}>
+              <strong>{c.name}</strong><small>{String(c.schedule_time).slice(0, 5)} · {c.instructor}</small>
+            </a>
+          ))}
+          {d === today && showNow && <i class="cal-now" style={`top:calc(var(--hour) * ${nowTop})`}></i>}
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div class="cal-month"><MonthGrid year={now.getFullYear()} month={now.getMonth()} events={monthEvents} /></div>
+</section>

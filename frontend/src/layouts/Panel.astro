@@ -2,6 +2,7 @@
 /** Marco del panel administrativo (menú lateral, barra superior y pie con los nodos). */
 import Logo from '../components/Logo.astro';
 import Csrf from '../components/Csrf.astro';
+import ThemeButton from '../components/ThemeButton.astro';
 import { asset, url, initials } from '../lib/h';
 
 const { ctx, title = 'Panel', number = '01' } = Astro.props;
@@ -36,6 +37,8 @@ const today = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth()
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href={asset('/assets/css/style.css')}>
+  <link rel="stylesheet" href={asset('/assets/css/theme.css')}>
+  <script is:inline src={asset('/assets/js/theme.js')}></script>
 </head>
 <body class="app-body">
 <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -92,6 +95,8 @@ const today = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth()
     </div>
     <div class="app-utils">
       <span class="mono sub-dock-date">{today}</span>
+      <button type="button" class="util-btn is-search" data-palette-open aria-label="Búsqueda rápida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"></path></svg><span class="mono">Ctrl K</span></button>
+      <ThemeButton />
       <a class="util-btn" href={url('home')} title="Ver sitio público" aria-label="Ver sitio público">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"></path></svg>
       </a>

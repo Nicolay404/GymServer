@@ -139,7 +139,7 @@ abstract class CrudController extends BaseController
             $id = $this->model()->create($this->beforeSave($data, null));
             $this->afterCreate($id, $data);
             audit('create', $this->key(), $id);
-            flash('success', $this->fullMeta()['singular'] . ' creado correctamente.');
+            flash('success', 'Registro creado correctamente.');
             $this->redirect($this->key(), 'index', ['hl' => $id]);
         } catch (PDOException $e) {
             error_log($e->getMessage());

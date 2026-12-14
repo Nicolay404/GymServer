@@ -31,6 +31,7 @@ class ClassController extends CrudController
         return [
             'title' => 'Clases',
             'singular' => 'Clase',
+            'createLabel' => 'Nueva clase',
             'number' => '03',
             'subtitle' => 'Horario de clases grupales y su capacidad.',
         ];

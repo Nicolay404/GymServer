@@ -1,6 +1,6 @@
 ---
 import Panel from '../layouts/Panel.astro';
-import { url, money, fmtDate, statusMeta, methods, initials, isoDate } from '../lib/h';
+import { url, money, fmtDate, statusMeta, methods, initials, isoDate, addDays, asset } from '../lib/h';
 
 const { data, ctx } = Astro.props;
 const { kpi, expiring, hourly, hourlyIsTypical, revenue, classes, payments, lockers, top, lowStock, denied } = data;
@@ -35,6 +35,47 @@ const userName = ctx.user?.username ?? 'Admin';
 const activeMembers = Number(kpi.active_members ?? 0);
 const todayIso = isoDate();
 const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(todayIso)) / 86400000);
+
+// Clase en curso o siguiente de HOY (según sus días y su hora; se asume 60 min)
+const dayKeys = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const runsToday = (text: string) => {
+  const t = norm(text);
+  const range = t.match(/(lun|mar|mie|jue|vie|sab)\w*\s+a\s+(lun|mar|mie|jue|vie|sab)/);
+  if (range) return now.getDay() >= dayKeys.indexOf(range[1]) && now.getDay() <= dayKeys.indexOf(range[2]);
+  return now.getDay() > 0 && t.includes(dayKeys[now.getDay()]);
+};
+const minutesNow = now.getHours() * 60 + now.getMinutes();
+const nextClass = classes
+  .filter((c: any) => runsToday(String(c.schedule_days)))
+  .map((c: any) => ({ ...c, start: Number(String(c.schedule_time).slice(0, 2)) * 60 + Number(String(c.schedule_time).slice(3, 5)) }))
+  .filter((c: any) => c.start + 60 > minutesNow)
+  .sort((a: any, b: any) => a.start - b.start)[0];
+const wait = nextClass ? nextClass.start - minutesNow : 0;
+const waitLabel = wait <= 0 ? 'en curso' : wait >= 60 ? `en ${Math.floor(wait / 60)} h ${wait % 60} min` : `en ${wait} min`;
+
+// Ingresos acumulados de los últimos 30 días (curva)
+const series: number[] = (revenue ?? []).map(Number);
+const acc: number[] = [];
+series.reduce((sum, v) => { acc.push(sum + v); return sum + v; }, 0);
+const total30 = acc.length ? acc[acc.length - 1] : 0;
+const W = 600, H = 190;
+const px = (i: number) => Number((i * W / Math.max(acc.length - 1, 1)).toFixed(1));
+const py = (v: number) => Number((H - 8 - (v / (total30 || 1)) * (H - 30)).toFixed(1));
+const line = acc.map((v, i) => `${i ? 'L' : 'M'}${px(i)} ${py(v)}`).join(' ');
+const area = acc.length ? `${line} L${W} ${H} L0 ${H} Z` : '';
+const dots = series.map((v, i) => ({ v, i, date: addDays(todayIso, i - (series.length - 1)) })).filter((d) => d.v > 0);
+
+// Reloj de afluencia: una barra radial por hora
+const dial = hours.map(([h, c], i) => {
+  const angle = (-140 + i * (280 / Math.max(hours.length - 1, 1))) * Math.PI / 180;
+  const at = (r: number) => [110 + r * Math.sin(angle), 110 - r * Math.cos(angle)].map((n) => n.toFixed(1));
+  const [x1, y1] = at(58);
+  const [x2, y2] = at(62 + (c / maxHour) * 30);
+  const [lx, ly] = at(103);
+  return { h, c, x1, y1, x2, y2, lx, ly, isPeak: h === peakHour && c > 0, isNow: h === hour };
+});
+const ring = 2 * Math.PI * 40;
 ---
 <Panel ctx={ctx} title="Dashboard" number="01">
   <section class="hero">
@@ -58,6 +99,16 @@ const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(tod
     </div>
   </section>
 
+  <div class="now-strip">
+    <span class="now-beat" aria-hidden="true"><i></i><i></i><i></i></span>
+    {nextClass ? (
+      <p><strong>{nextClass.name}</strong> {waitLabel} · {String(nextClass.schedule_time).slice(0, 5)} con {nextClass.instructor} · {nextClass.capacity} cupos</p>
+    ) : (
+      <p><strong>No quedan clases hoy.</strong> La sala de pesas sigue abierta.</p>
+    )}
+    <a class="link" href={url('class')}>Ver horario ↗</a>
+  </div>
+
   <div class="stat-band">
     <article class="band-item">
       <span class="kpi-label">Miembros activos</span>
@@ -68,7 +119,7 @@ const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(tod
 
     <article class="band-item">
       <span class="kpi-label">Ingresos del mes</span>
-      <span class="kpi-value mono">{money(revMonth)}</span>
+      <span class="kpi-value mono" data-money={revMonth}>{money(revMonth)}</span>
       {delta !== null
         ? <span class={`kpi-delta ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}% vs mes anterior</span>
         : <span class="kpi-delta">+ {money(kpi.sales_month)} en tienda</span>}
@@ -94,6 +145,38 @@ const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(tod
   </div>
 
   <div class="dash-grid">
+    <section class="panel span-8 chart-card" data-draw>
+      <header class="panel-head">
+        <h2>Ingresos, últimos 30 días</h2>
+        <strong class="chart-total mono" data-money={total30}>{money(total30)}</strong>
+      </header>
+      <svg class="area-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Ingresos acumulados: ${money(total30)}`}>
+        <defs><linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f2541b" stop-opacity=".22"></stop><stop offset="1" stop-color="#f2541b" stop-opacity="0"></stop></linearGradient></defs>
+        {[0.25, 0.5, 0.75].map((g) => <line class="grid-line" x1="0" x2={W} y1={H * g} y2={H * g}></line>)}
+        <path class="area" d={area}></path>
+        <path class="line" d={line} pathLength="1"></path>
+        {dots.map((d) => (
+          <line class="pay-dot" x1={px(d.i)} y1={py(acc[d.i])} x2={px(d.i) + 0.01} y2={py(acc[d.i])}><title>{fmtDate(d.date)}: {money(d.v)}</title></line>
+        ))}
+      </svg>
+      <p class="chart-axis mono"><span>{fmtDate(addDays(todayIso, -29))}</span><span>Pasa el cursor por los puntos</span><span>Hoy</span></p>
+    </section>
+
+    <section class="panel span-4 dial-card" data-draw>
+      <header class="panel-head"><h2>{hourlyIsTypical ? 'Ritmo habitual' : 'Ritmo de hoy'}</h2></header>
+      <svg class="dial" viewBox="0 0 220 200" role="img" aria-label={`Hora con más accesos: ${peakLabel}`}>
+        {dial.map((d, i) => (
+          <g>
+            <line class={`spoke${d.isPeak ? ' is-peak' : ''}${d.isNow ? ' is-now' : ''}`} x1={d.x1} y1={d.y1} x2={d.x2} y2={d.y2} style={`--i:${i}`}><title>{d.h}:00, {d.c} accesos</title></line>
+            {d.h % 4 === 2 && <text x={d.lx} y={d.ly}>{d.h}h</text>}
+          </g>
+        ))}
+        <text class="dial-big" x="110" y="112">{peakLabel}</text>
+        <text class="dial-small" x="110" y="132">hora pico</text>
+      </svg>
+      {hourlyIsTypical && <p class="chart-empty-hint">Hoy sin ingresos aún: patrón de 30 días.</p>}
+    </section>
+
     <section class="panel span-7">
       <header class="panel-head"><h2>Pagos recientes</h2><a href={url('payment')} class="link">Ver todos ↗</a></header>
       <ul class="pay-list">
@@ -121,24 +204,17 @@ const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(tod
       </ol>
     </section>
 
-    <section class="panel span-8">
-      <header class="panel-head">
-        <h2>{hourlyIsTypical ? 'Afluencia habitual (30 días)' : 'Afluencia de hoy'}</h2>
-        <span class="muted mono">Pico: {peakLabel}</span>
-      </header>
-      <div class="bars" role="img" aria-label="Accesos por hora">
-        {hours.map(([h, c]) => (
-          <div class="bar-col">
-            <span class={`bar${h === peakHour && c > 0 ? ' is-peak' : ''}`} style={`--h: ${Math.max(6, Math.round(c / maxHour * 100))}%`} title={`${c} accesos a las ${h}:00`}></span>
-            <span class="bar-label mono">{h}</span>
-          </div>
-        ))}
-      </div>
-      {hourlyIsTypical && <p class="chart-empty-hint">Hoy aún no hay ingresos. Se muestra el patrón de los últimos 30 días.</p>}
-    </section>
-
     <section class="panel span-4">
-      <header class="panel-head"><h2>Casilleros</h2><span class="mono accent">{lockPct}% ocupados</span></header>
+      <header class="panel-head">
+        <h2>Casilleros</h2>
+        <span class="ring-wrap" data-draw>
+          <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
+            <circle class="ring-fg" cx="50" cy="50" r="40" style={`--len:${ring.toFixed(1)};--off:${(ring * (1 - lockPct / 100)).toFixed(1)}`}></circle>
+          </svg>
+          <b class="mono">{lockPct}%</b>
+        </span>
+      </header>
       <div class="locker-map">
         {lockers.map((l: any) => <span class={`lk lk-${l.status}`} title={`${l.code} · ${statusMeta(l.status)[0]}`}>{l.code}</span>)}
       </div>
@@ -159,7 +235,7 @@ const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(tod
       </ul>
     </section>
 
-    <section class="panel span-8 alerts-panel">
+    <section class="panel span-4 alerts-panel">
       <header class="panel-head"><h2>Alertas operativas</h2></header>
       <div class="alert-cols">
         <div>
@@ -185,4 +261,6 @@ const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(tod
       </div>
     </section>
   </div>
+  <link rel="stylesheet" href={asset('/assets/css/dash.css')}>
+  <script is:inline src={asset('/assets/js/dash.js')}></script>
 </Panel>

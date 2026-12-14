@@ -1,0 +1,80 @@
+---
+/**
+ * Gemelo digital del vestidor: réplica interactiva de los casilleros, alimentada
+ * por los datos del SERVIDOR (PostgreSQL) y actualizada en vivo por el CLIENTE.
+ */
+import Csrf from './Csrf.astro';
+import { url, fmtDate, money, asset, initials } from '../lib/h';
+
+const { rows, csrf } = Astro.props;
+const zones: [string, string][] = [['men', 'Hombres'], ['women', 'Mujeres'], ['general', 'General']];
+const stateOf = (r: any) => (r.rental_alert === 'Vencido' ? 'late' : r.status);
+const labels: Record<string, string> = { available: 'Libre', occupied: 'Ocupado', maintenance: 'Mantenimiento', late: 'Alquiler vencido' };
+---
+<section class="twin" data-twin data-source={url('locker')}>
+  <header class="twin-head">
+    <div>
+      <h2>Gemelo digital del vestidor</h2>
+      <p class="muted">Toca una puerta para abrirla. Los cambios hechos en otro equipo aparecen solos.</p>
+    </div>
+    <span class="twin-live" data-twin-live><i></i><span data-twin-clock>En vivo</span></span>
+  </header>
+
+  <div class="twin-body">
+    <div class="twin-stage" data-twin-stage>
+      <div class="twin-room" data-twin-room>
+        {zones.map(([zone, name]) => (
+          <div class={`twin-wall wall-${zone}`}>
+            <p class="wall-name">{name}</p>
+            <div class="wall-doors">
+              {rows.filter((r: any) => r.location === zone).map((r: any, i: number) => (
+                <button type="button" class={`door is-${stateOf(r)}`} style={`--i:${i}`} data-door={r.id}
+                  data-code={r.code} data-state={stateOf(r)} data-member={r.member_name ?? ''}
+                  data-from={r.start_date ? fmtDate(r.start_date) : ''} data-until={r.end_date ? fmtDate(r.end_date) : ''}
+                  data-fee={money(r.monthly_fee)} data-zone={name} data-edit={url('locker', 'edit', { id: r.id })}
+                  aria-label={`Casillero ${r.code}, ${labels[stateOf(r)]}${r.member_name ? ', ' + r.member_name : ''}`}>
+                  <span class="door-inside"><b class="door-avatar">{r.member_name ? initials(r.member_name) : ''}</b><i class="door-bag"></i></span>
+                  <span class="door-leaf"><i class="door-vents"></i><span class="door-code mono">{r.code}</span><i class="door-led"></i><i class="door-handle"></i></span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div class="twin-floor" aria-hidden="true"><span class="twin-bench"></span></div>
+      </div>
+    </div>
+
+    <aside class="twin-panel" aria-live="polite">
+      <div data-twin-empty>
+        <h3>Vestidor</h3>
+        <ul class="twin-legend">
+          {Object.entries(labels).map(([state, label]) => <li><i class={`tl-${state}`}></i>{label}<b class="mono" data-twin-count={state}>{rows.filter((r: any) => stateOf(r) === state).length}</b></li>)}
+        </ul>
+        <h4>Actividad en vivo</h4>
+        <ol class="twin-feed" data-twin-feed><li class="muted">Sin cambios desde que abriste la pantalla.</li></ol>
+      </div>
+      <div data-twin-detail hidden>
+        <button type="button" class="twin-close" data-twin-close aria-label="Cerrar detalle">×</button>
+        <p class="muted" data-d="zone"></p>
+        <h3 class="mono" data-d="code"></h3>
+        <span class="twin-state" data-d="state"></span>
+        <dl>
+          <dt>Miembro</dt><dd data-d="member"></dd>
+          <dt>Desde</dt><dd data-d="from"></dd>
+          <dt>Hasta</dt><dd data-d="until"></dd>
+          <dt>Tarifa mensual</dt><dd class="mono" data-d="fee"></dd>
+        </dl>
+        <div class="twin-actions">
+          <a class="btn btn-primary btn-sm" data-d="edit" href={url('locker')}>Asignar o editar</a>
+          <form method="POST" action={url('locker', 'release')} class="inline-form" data-twin-release data-confirm="¿Liberar este casillero?">
+            <Csrf token={csrf} />
+            <input type="hidden" name="id" value="" data-d="id">
+            <button type="submit" class="btn btn-secondary btn-sm">Liberar</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <link rel="stylesheet" href={asset('/assets/css/twin.css')}>
+  <script is:inline src={asset('/assets/js/twin.js')}></script>
+</section>

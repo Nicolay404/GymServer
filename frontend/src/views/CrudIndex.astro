@@ -2,7 +2,9 @@
 import Panel from '../layouts/Panel.astro';
 import Cell from '../components/Cell.astro';
 import Csrf from '../components/Csrf.astro';
-import { url } from '../lib/h';
+import ModuleVisual from '../components/ModuleVisual.astro';
+import LockerTwin from '../components/LockerTwin.astro';
+import { url, asset } from '../lib/h';
 
 const { data, ctx } = Astro.props;
 const { meta, fields, rows, summary, actions } = data;
@@ -31,6 +33,8 @@ const createText = meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`;
       ))}
     </div>
   )}
+
+  {rows.length > 0 && (key === 'locker' ? <LockerTwin rows={rows} csrf={ctx.csrf} /> : <ModuleVisual module={key} rows={rows} />)}
 
   {rows.length === 0 ? (
     <div class="empty">
@@ -87,4 +91,5 @@ const createText = meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`;
       </div>
     </div>
   )}
+  <link rel="stylesheet" href={asset('/assets/css/module.css')}>
 </Panel>
