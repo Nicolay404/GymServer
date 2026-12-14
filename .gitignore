@@ -37,3 +37,12 @@ Thumbs.db
 *.tmp
 *.temp
 
+
+# Skills/agentes locales
+.agents/
+.claude/settings.local.json
+skills-lock.json
+
+# Variables de entorno locales
+.env
+.claude/

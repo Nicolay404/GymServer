@@ -1,0 +1,42 @@
+/* ==========================================================================
+   FORJA · Capa de efectos (CLIENTE). Se suma a site.css sin modificarlo.
+   Para quitarla basta borrar sus dos líneas en views/site/home.php.
+   ========================================================================== */
+
+/* Barra de avance de lectura */
+.fx-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 120; background: linear-gradient(90deg, var(--fire), #ffd08a); transform-origin: left; transform: scaleX(var(--fx-p, 0)); pointer-events: none; }
+
+/* Luz que sigue al cursor sobre las tarjetas */
+.fx-card { position: relative; }
+.fx-light { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .35s;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 122, 40, .24), transparent 62%); mix-blend-mode: screen; }
+.fx-card:hover > .fx-light { opacity: 1; }
+/* Sobre tarjetas claras la luz se multiplica para que se note */
+.bili-card.is-light > .fx-light, .bcard-white > .fx-light { mix-blend-mode: multiply; }
+.plan-card.fx-card, .shop-card.fx-card { will-change: transform; }
+
+/* Chispas al golpear los botones de fuego */
+.fx-spark { position: fixed; z-index: 200; width: 14px; height: 2px; border-radius: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, #ffd08a); }
+
+/* Firma final: FORJA gigante que se enciende bajo el cursor */
+.fx-wordmark { display: block; margin: 0 0 24px; font: 700 clamp(84px, 23vw, 360px)/.82 var(--f-display); letter-spacing: -.05em; text-align: center; user-select: none;
+    color: transparent; -webkit-text-stroke: 1px rgba(250, 249, 246, .16);
+    background: radial-gradient(280px circle at var(--wx, 50%) var(--wy, 120%), #ffd08a, var(--fire) 38%, transparent 70%);
+    -webkit-background-clip: text; background-clip: text; }
+.foot { overflow: hidden; }
+
+/* Movimiento ligado al scroll (solo navegadores que lo soportan) */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .hero-stage { animation: fx-hero linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+        .process-art img { animation: fx-zoom linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+        .marquee { animation: fx-tilt linear both; animation-timeline: view(); }
+        .sec-head h2, .center-head h2 { animation: fx-wipe linear both; animation-timeline: view(); animation-range: entry 10% cover 28%; }
+    }
+    @keyframes fx-hero { to { scale: .92; opacity: .45; border-radius: 56px; } }
+    @keyframes fx-zoom { from { scale: 1.35; } to { scale: 1; } }
+    @keyframes fx-tilt { from { rotate: 1.4deg; } to { rotate: -1.4deg; } }
+    @keyframes fx-wipe { from { clip-path: inset(0 100% -8% 0); } to { clip-path: inset(0 0 -8% 0); } }
+}
+
+@media (prefers-reduced-motion: reduce) { .fx-light, .fx-spark, .fx-progress { display: none; } }

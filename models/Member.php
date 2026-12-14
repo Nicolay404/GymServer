@@ -1,115 +1,88 @@
 <?php
+
 /**
- * Modelo de Miembro
- * 
- * Este modelo representa la capa de acceso a datos para los miembros.
- * Se ejecuta en el SERVIDOR y se comunica con la base de datos.
+ * Modelo de Miembro (SERVIDOR - acceso a datos)
  */
 
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/BaseModel.php';
 
-class Member {
-    private $db;
-    
-    public function __construct() {
-        $database = Database::getInstance();
-        $this->db = $database->getConnection();
-    }
-    
+class Member extends BaseModel
+{
+    protected string $table = 'members';
+    protected array $fillable = [
+        'name', 'email', 'phone', 'registration_date', 'status', 'privacy_consent', 'consent_date',
+    ];
+
     /**
-     * Obtiene todos los miembros desde el SERVIDOR de base de datos
-     * 
-     * @return array Lista de miembros
+     * Lista con vigencia de membresía calculada a partir de los pagos.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getAll() {
-        $stmt = $this->db->query("SELECT * FROM members ORDER BY created_at DESC");
-        return $stmt->fetchAll();
+    public function getAll(): array
+    {
+        return $this->fetchAll(
+            "SELECT m.*, v.valid_until
+               FROM members m
+               LEFT JOIN (
+                    SELECT p.member_id, MAX(p.payment_date + mt.duration_days) AS valid_until
+                      FROM payments p JOIN membership_types mt ON mt.id = p.membership_type_id
+                     GROUP BY p.member_id
+               ) v ON v.member_id = m.id
+              ORDER BY m.created_at DESC, m.id DESC"
+        );
     }
-    
-    /**
-     * Obtiene un miembro por ID desde el SERVIDOR
-     * 
-     * @param int $id ID del miembro
-     * @return array|false Datos del miembro o false si no existe
-     */
-    public function getById($id) {
-        $stmt = $this->db->prepare("SELECT * FROM members WHERE id = :id");
-        $stmt->execute(['id' => $id]);
-        return $stmt->fetch();
+
+    public function emailExists(string $email, ?int $excludeId = null): bool
+    {
+        return $this->existsValue('email', $email, $excludeId);
     }
-    
+
     /**
-     * Crea un nuevo miembro en el SERVIDOR de base de datos
-     * 
-     * @param array $data Datos del miembro (name, email, phone, registration_date)
-     * @return int ID del miembro creado
+     * Elimina al miembro liberando antes su casillero (derecho de supresión LOPDP).
      */
-    public function create($data) {
-        $sql = "INSERT INTO members (name, email, phone, registration_date) 
-                VALUES (:name, :email, :phone, :registration_date)";
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'] ?? null,
-            'registration_date' => $data['registration_date']
-        ]);
-        return $this->db->lastInsertId();
+    public function delete(int $id): bool
+    {
+        $this->run(
+            "UPDATE lockers SET member_id = NULL, status = 'available', start_date = NULL, end_date = NULL
+              WHERE member_id = :id",
+            ['id' => $id]
+        );
+        return parent::delete($id);
     }
-    
+
     /**
-     * Actualiza un miembro existente en el SERVIDOR
-     * 
-     * @param int $id ID del miembro
-     * @param array $data Datos actualizados
-     * @return bool True si se actualizó correctamente
+     * Todos los datos personales del miembro (derecho de acceso / portabilidad).
+     *
+     * @return array<string, mixed>
      */
-    public function update($id, $data) {
-        $sql = "UPDATE members 
-                SET name = :name, email = :email, phone = :phone, 
-                    registration_date = :registration_date, status = :status
-                WHERE id = :id";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            'id' => $id,
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'] ?? null,
-            'registration_date' => $data['registration_date'],
-            'status' => $data['status'] ?? 'active'
-        ]);
-    }
-    
-    /**
-     * Elimina un miembro del SERVIDOR de base de datos
-     * 
-     * @param int $id ID del miembro
-     * @return bool True si se eliminó correctamente
-     */
-    public function delete($id) {
-        $stmt = $this->db->prepare("DELETE FROM members WHERE id = :id");
-        return $stmt->execute(['id' => $id]);
-    }
-    
-    /**
-     * Verifica si un email ya existe en el SERVIDOR
-     * 
-     * @param string $email Email a verificar
-     * @param int|null $excludeId ID a excluir de la verificación (para edición)
-     * @return bool True si el email existe
-     */
-    public function emailExists($email, $excludeId = null) {
-        $sql = "SELECT COUNT(*) FROM members WHERE email = :email";
-        $params = ['email' => $email];
-        
-        if ($excludeId !== null) {
-            $sql .= " AND id != :exclude_id";
-            $params['exclude_id'] = $excludeId;
-        }
-        
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchColumn() > 0;
+    public function fullProfile(int $id): array
+    {
+        return [
+            'member' => $this->getById($id),
+            'payments' => $this->fetchAll(
+                'SELECT p.payment_date, p.amount, p.payment_method, mt.name AS membership
+                   FROM payments p JOIN membership_types mt ON mt.id = p.membership_type_id
+                  WHERE p.member_id = :id ORDER BY p.payment_date DESC',
+                ['id' => $id]
+            ),
+            'lockers' => $this->fetchAll(
+                'SELECT code, start_date, end_date FROM lockers WHERE member_id = :id',
+                ['id' => $id]
+            ),
+            'routines' => $this->fetchAll(
+                'SELECT name, goal, level, status, start_date FROM routines WHERE member_id = :id ORDER BY id DESC',
+                ['id' => $id]
+            ),
+            'diets' => $this->fetchAll(
+                'SELECT name, goal, daily_calories, week_start, health_consent_date
+                   FROM diet_plans WHERE member_id = :id ORDER BY week_start DESC',
+                ['id' => $id]
+            ),
+            'accesses' => $this->fetchAll(
+                'SELECT check_in, check_out, access_granted, denial_reason
+                   FROM access_logs WHERE member_id = :id ORDER BY check_in DESC LIMIT 50',
+                ['id' => $id]
+            ),
+        ];
     }
 }
-

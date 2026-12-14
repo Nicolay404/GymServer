@@ -82,8 +82,9 @@ jobs:
       - name: Buscar vulnerabilidades conocidas
         run: |
           echo "🔒 Buscando patrones de seguridad comunes..."
-          # Buscar uso de funciones peligrosas
-          if grep -r "eval\|exec\|system\|shell_exec\|passthru" --include="*.php" .; then
+          # Buscar LLAMADAS a funciones peligrosas (con límite de palabra para no
+          # confundir PDOStatement::execute() con exec()). Se añaden proc_open y popen.
+          if grep -rnE "\b(eval|exec|system|shell_exec|passthru|proc_open|popen)\s*\(" --include="*.php" . | grep -vE "\->(eval|exec)"; then
             echo "⚠️ Se encontraron funciones potencialmente peligrosas"
             exit 1
           fi
@@ -92,7 +93,8 @@ jobs:
       - name: Verificar uso de prepared statements
         run: |
           echo "🔒 Verificando uso de prepared statements..."
-          if grep -r "->query(" --include="*.php" models/ controllers/ | grep -v "prepare"; then
+          # "-e" evita que grep interprete "->query(" como una opción
+          if grep -rn -e "->query(" --include="*.php" models/ controllers/ | grep -v "prepare"; then
             echo "⚠️ Se encontraron consultas sin prepared statements"
             exit 1
           fi
@@ -101,7 +103,11 @@ jobs:
       - name: Verificar sanitización de salidas
         run: |
           echo "🔒 Verificando sanitización de salidas..."
-          if grep -r "echo.*\$" --include="*.php" views/ | grep -v "htmlspecialchars"; then
+          # Revisa CADA salida (echo, print y la etiqueta corta <?=) por separado.
+          # Solo se aceptan: htmlspecialchars(), e() (envoltura de htmlspecialchars),
+          # csrf_field() y when() (fragmentos HTML fijos).
+          if grep -rnoE '(<\?=|\becho\b|\bprint\b) *[^ ][^ (]*' --include="*.php" views/ \
+             | grep -vE '(<\?=|echo|print) *(e|htmlspecialchars|csrf_field|when)\(?$'; then
             echo "⚠️ Se encontraron salidas sin sanitizar"
             exit 1
           fi

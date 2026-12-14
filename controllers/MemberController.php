@@ -1,161 +1,117 @@
 <?php
+
 /**
- * Controlador de Miembros
- * 
- * Este controlador maneja las peticiones HTTP del CLIENTE y coordina
- * la comunicación entre la VISTA (cliente) y el MODELO (servidor).
- * 
- * Flujo Cliente-Servidor:
- * 1. CLIENTE envía petición HTTP → SERVIDOR (este controlador)
- * 2. SERVIDOR procesa → MODELO accede a base de datos
- * 3. SERVIDOR genera respuesta → CLIENTE recibe HTML
+ * Controlador de Miembros (SERVIDOR)
+ * Incluye derechos LOPDP: consentimiento, acceso (show) y portabilidad (export).
  */
 
+require_once __DIR__ . '/CrudController.php';
 require_once __DIR__ . '/../models/Member.php';
 
-class MemberController {
-    private $memberModel;
-    
-    public function __construct() {
-        $this->memberModel = new Member();
+class MemberController extends CrudController
+{
+    private Member $members;
+
+    public function __construct()
+    {
+        $this->members = new Member();
     }
-    
-    /**
-     * Maneja la petición GET del CLIENTE para listar miembros
-     * El SERVIDOR procesa y devuelve la vista con los datos
-     */
-    public function index() {
-        // SERVIDOR: Obtiene datos de la base de datos
-        $members = $this->memberModel->getAll();
-        
-        // SERVIDOR: Genera respuesta HTML para el CLIENTE
-        require_once __DIR__ . '/../views/members/index.php';
+
+    protected function model(): BaseModel
+    {
+        return $this->members;
     }
-    
-    /**
-     * Maneja la petición GET del CLIENTE para mostrar formulario de creación
-     * El SERVIDOR devuelve el formulario HTML al CLIENTE
-     */
-    public function create() {
+
+    protected function key(): string
+    {
+        return 'member';
+    }
+
+    protected function meta(): array
+    {
+        return [
+            'title' => 'Miembros',
+            'singular' => 'Miembro',
+            'number' => '04',
+            'subtitle' => 'Personas inscritas, estado y vigencia de su membresía.',
+            'purpose' => 'Usamos nombre, email y teléfono solo para gestionar tu membresía y '
+                . 'contactarte por temas del gimnasio. No pedimos datos que no necesitamos.',
+            'hasShow' => true,
+        ];
+    }
+
+    protected function fields(): array
+    {
+        return [
+            ['name' => 'name', 'label' => 'Nombre completo', 'type' => 'text', 'required' => true,
+                'maxlength' => 100, 'list' => true],
+            ['name' => 'email', 'label' => 'Email', 'type' => 'email', 'required' => true,
+                'maxlength' => 100, 'list' => true],
+            ['name' => 'phone', 'label' => 'Teléfono', 'type' => 'tel', 'maxlength' => 20, 'list' => true],
+            ['name' => 'registration_date', 'label' => 'Fecha de inscripción', 'type' => 'date',
+                'required' => true, 'default' => date('Y-m-d'), 'list' => true, 'format' => 'date'],
+            ['name' => 'valid_until', 'label' => 'Membresía hasta', 'form' => false, 'list' => true,
+                'format' => 'validity'],
+            ['name' => 'status', 'label' => 'Estado', 'type' => 'select', 'required' => true, 'default' => 'active',
+                'options' => ['active' => 'Activo', 'inactive' => 'Inactivo', 'suspended' => 'Suspendido'],
+                'list' => true, 'format' => 'badge'],
+            ['name' => 'privacy_consent', 'label' => 'Acepto la Política de Privacidad y el tratamiento de mis '
+                . 'datos personales para la gestión de mi membresía.', 'type' => 'checkbox', 'required' => true,
+                'help' => 'Requerido por la LOPDP (Ecuador). Puede revocarse escribiendo al gimnasio.',
+                'link' => url('privacy')],
+        ];
+    }
+
+    protected function businessRules(array $data, ?int $id): array
+    {
         $errors = [];
-        require_once __DIR__ . '/../views/members/create.php';
-    }
-    
-    /**
-     * Maneja la petición POST del CLIENTE para crear un nuevo miembro
-     * El SERVIDOR procesa los datos y responde al CLIENTE
-     */
-    public function store() {
-        // SERVIDOR: Valida datos recibidos del CLIENTE
-        $errors = $this->validate($_POST);
-        
-        if (empty($errors)) {
-            // SERVIDOR: Guarda en base de datos
-            $id = $this->memberModel->create($_POST);
-            
-            // SERVIDOR: Redirige al CLIENTE a la lista
-            header('Location: /index.php?controller=member&action=index&success=created');
-            exit;
+        if (!empty($data['email']) && $this->members->emailExists((string) $data['email'], $id)) {
+            $errors['email'] = 'El email ya está registrado.';
         }
-        
-        // SERVIDOR: Devuelve formulario con errores al CLIENTE
-        require_once __DIR__ . '/../views/members/create.php';
-    }
-    
-    /**
-     * Maneja la petición GET del CLIENTE para mostrar formulario de edición
-     */
-    public function edit() {
-        $id = $_GET['id'] ?? null;
-        
-        if (!$id) {
-            header('Location: /index.php?controller=member&action=index&error=not_found');
-            exit;
-        }
-        
-        // SERVIDOR: Obtiene datos del miembro
-        $member = $this->memberModel->getById($id);
-        
-        if (!$member) {
-            header('Location: /index.php?controller=member&action=index&error=not_found');
-            exit;
-        }
-        
-        $errors = [];
-        require_once __DIR__ . '/../views/members/edit.php';
-    }
-    
-    /**
-     * Maneja la petición POST del CLIENTE para actualizar un miembro
-     */
-    public function update() {
-        $id = $_POST['id'] ?? null;
-        
-        if (!$id) {
-            header('Location: /index.php?controller=member&action=index&error=not_found');
-            exit;
-        }
-        
-        // SERVIDOR: Valida datos del CLIENTE
-        $errors = $this->validate($_POST, $id);
-        
-        if (empty($errors)) {
-            // SERVIDOR: Actualiza en base de datos
-            $this->memberModel->update($id, $_POST);
-            
-            // SERVIDOR: Redirige al CLIENTE
-            header('Location: /index.php?controller=member&action=index&success=updated');
-            exit;
-        }
-        
-        // SERVIDOR: Devuelve formulario con errores
-        $member = $this->memberModel->getById($id);
-        require_once __DIR__ . '/../views/members/edit.php';
-    }
-    
-    /**
-     * Maneja la petición GET del CLIENTE para eliminar un miembro
-     */
-    public function delete() {
-        $id = $_GET['id'] ?? null;
-        
-        if ($id) {
-            // SERVIDOR: Elimina de la base de datos
-            $this->memberModel->delete($id);
-            header('Location: /index.php?controller=member&action=index&success=deleted');
-        } else {
-            header('Location: /index.php?controller=member&action=index&error=delete_failed');
-        }
-        exit;
-    }
-    
-    /**
-     * SERVIDOR: Valida los datos recibidos del CLIENTE
-     * 
-     * @param array $data Datos del formulario del CLIENTE
-     * @param int|null $excludeId ID a excluir en validación de email
-     * @return array Errores de validación
-     */
-    private function validate($data, $excludeId = null) {
-        $errors = [];
-        
-        if (empty($data['name'])) {
-            $errors['name'] = 'El nombre es requerido';
-        }
-        
-        if (empty($data['email'])) {
-            $errors['email'] = 'El email es requerido';
-        } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'El email no es válido';
-        } elseif ($this->memberModel->emailExists($data['email'], $excludeId)) {
-            $errors['email'] = 'El email ya está registrado';
-        }
-        
-        if (empty($data['registration_date'])) {
-            $errors['registration_date'] = 'La fecha de inscripción es requerida';
-        }
-        
         return $errors;
     }
-}
 
+    protected function beforeSave(array $data, ?int $id): array
+    {
+        if ($id === null || !empty($data['privacy_consent'])) {
+            $current = $id ? $this->members->getById($id) : false;
+            if (!$current || empty($current['consent_date'])) {
+                $data['consent_date'] = date('Y-m-d H:i:s');
+            }
+        }
+        return $data;
+    }
+
+    protected function rowActions(array $row): array
+    {
+        return [['label' => 'Ficha', 'url' => url('member', 'show', ['id' => $row['id']])]];
+    }
+
+    /** GET: ficha con todos los datos del miembro (derecho de acceso). */
+    public function show(): void
+    {
+        $id = $this->intParam();
+        $profile = $id ? $this->members->fullProfile($id) : [];
+        if (empty($profile['member'])) {
+            flash('error', 'Miembro no encontrado.');
+            $this->redirect('member');
+        }
+        audit('view', 'member', $id);
+        $this->render('members/show', ['profile' => $profile, 'id' => $id]);
+    }
+
+    /** GET: descarga JSON con los datos del miembro (portabilidad). */
+    public function export(): void
+    {
+        $id = $this->intParam();
+        $profile = $id ? $this->members->fullProfile($id) : [];
+        if (empty($profile['member'])) {
+            http_response_code(404);
+            die('No encontrado');
+        }
+        audit('export', 'member', $id);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="miembro-' . $id . '.json"');
+        print json_encode($profile, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    }
+}

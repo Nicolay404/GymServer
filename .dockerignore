@@ -1,0 +1,7 @@
+.git
+.github
+.agents
+.claude
+vendor
+.env
+*.md
