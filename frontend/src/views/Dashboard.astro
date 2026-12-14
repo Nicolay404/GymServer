@@ -1,0 +1,188 @@
+---
+import Panel from '../layouts/Panel.astro';
+import { url, money, fmtDate, statusMeta, methods, initials, isoDate } from '../lib/h';
+
+const { data, ctx } = Astro.props;
+const { kpi, expiring, hourly, hourlyIsTypical, revenue, classes, payments, lockers, top, lowStock, denied } = data;
+
+const now = new Date();
+const hour = now.getHours();
+const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+const dayName = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][now.getDay()];
+const month = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][now.getMonth()];
+const todayLabel = `${dayName.charAt(0).toUpperCase()}${dayName.slice(1)} ${now.getDate()} ${month}`;
+
+const revMonth = Number(kpi.revenue_month ?? 0);
+const revPrev = Number(kpi.revenue_prev ?? 0);
+const delta = revPrev > 0 ? Math.round((revMonth - revPrev) * 100 / revPrev) : null;
+const revSlice: number[] = (revenue?.length ? revenue : [0, 0, 0, 0, 0, 0, 0]).slice(-7);
+const maxRevBar = Math.max(...revSlice) || 1;
+
+const hours = Object.entries(hourly ?? {}).map(([h, c]) => [Number(h), Number(c)] as [number, number]);
+const peak = Math.max(0, ...hours.map(([, c]) => c));
+const maxHour = peak || 1;
+const peakHour = hours.find(([, c]) => c === peak)?.[0] ?? 0;
+const peakLabel = `${String(peakHour).padStart(2, '0')}:00`;
+
+const lockTotal = lockers.length;
+const lockOcc = lockers.filter((l: any) => l.status === 'occupied').length;
+const lockPct = lockTotal ? Math.round(lockOcc * 100 / lockTotal) : 0;
+const maxTop = Math.max(0, ...top.map((t: any) => Number(t.total)));
+
+const insideNow = Number(kpi.inside_now ?? 0);
+const isPeakNow = insideNow >= 15;
+const userName = ctx.user?.username ?? 'Admin';
+const activeMembers = Number(kpi.active_members ?? 0);
+const todayIso = isoDate();
+const daysLeft = (date: string) => Math.floor((Date.parse(date) - Date.parse(todayIso)) / 86400000);
+---
+<Panel ctx={ctx} title="Dashboard" number="01">
+  <section class="hero">
+    <div class="hero-title-wrap">
+      <span class="title-orb mono">01</span>
+      <div>
+        <h1>{greeting}, {userName.charAt(0).toUpperCase() + userName.slice(1)}</h1>
+        <p class="subtitle">
+          {todayLabel} · Hay <strong class="mono">{insideNow}</strong> personas en sala ahora.
+          <span class={`live-pill ${isPeakNow ? 'is-peak' : 'is-fluid'}`}>{isPeakNow ? 'Hora pico' : 'Aforo fluido'}</span>
+        </p>
+      </div>
+    </div>
+    <div class="quick">
+      <a class="btn btn-secondary" href={url('member', 'create')}>Nuevo miembro</a>
+      <a class="btn btn-secondary" href={url('payment', 'create')}>Cobrar pago</a>
+      <a class="btn btn-primary" href={url('access', 'create')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Registrar acceso
+      </a>
+    </div>
+  </section>
+
+  <div class="stat-band">
+    <article class="band-item">
+      <span class="kpi-label">Miembros activos</span>
+      <span class="kpi-value mono">{activeMembers}</span>
+      <span class="kpi-delta up">+{kpi.new_members ?? 0} nuevos este mes</span>
+      <div class="dot-field" aria-hidden="true">{Array.from({ length: Math.min(activeMembers, 36) }, () => <i></i>)}</div>
+    </article>
+
+    <article class="band-item">
+      <span class="kpi-label">Ingresos del mes</span>
+      <span class="kpi-value mono">{money(revMonth)}</span>
+      {delta !== null
+        ? <span class={`kpi-delta ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}% vs mes anterior</span>
+        : <span class="kpi-delta">+ {money(kpi.sales_month)} en tienda</span>}
+      <div class="mini-bars" role="img" aria-label="Ingresos de los últimos 7 días">
+        {revSlice.map((rv, i) => <i class={i === revSlice.length - 1 ? 'is-hot' : ''} style={`--bh: ${Math.max(8, Math.round(rv / maxRevBar * 100))}%`} title={money(rv)}></i>)}
+      </div>
+    </article>
+
+    <article class="band-item">
+      <span class="kpi-label">Accesos de hoy</span>
+      <span class="kpi-value mono">{kpi.access_today ?? 0}</span>
+      <span class={`kpi-delta${Number(kpi.denied_today) > 0 ? ' down' : ''}`}>{kpi.denied_today ?? 0} denegados</span>
+      <div class="mini-bars is-hours" aria-hidden="true">
+        {hours.map(([h, c]) => <i class={h === peakHour && c > 0 ? 'is-hot' : ''} style={`--bh: ${Math.max(8, Math.round(c / maxHour * 100))}%`}></i>)}
+      </div>
+    </article>
+
+    <a class="band-item band-link" href={url('member')}>
+      <span class="kpi-label">Por vencer en 7 días</span>
+      <span class="kpi-value mono">{expiring.length}</span>
+      <span class="kpi-delta">Ver miembros →</span>
+    </a>
+  </div>
+
+  <div class="dash-grid">
+    <section class="panel span-7">
+      <header class="panel-head"><h2>Pagos recientes</h2><a href={url('payment')} class="link">Ver todos ↗</a></header>
+      <ul class="pay-list">
+        {payments.slice(0, 5).map((p: any) => (
+          <li>
+            <span class="pay-avatar">{initials(p.member_name)}</span>
+            <span class="pay-who"><strong>{p.member_name}</strong><small>{p.plan} · {fmtDate(p.payment_date)}</small></span>
+            <span class="pay-method">{methods[p.payment_method] ?? p.payment_method}</span>
+            <span class="pay-amt mono">{money(p.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="panel span-5">
+      <header class="panel-head"><h2>Próximas clases</h2><a href={url('class')} class="link">Horario ↗</a></header>
+      <ol class="timeline">
+        {classes.map((c: any) => (
+          <li>
+            <span class="tl-time mono">{String(c.schedule_time).slice(0, 5)}</span>
+            <span class="tl-body"><strong>{c.name}</strong><small>{c.instructor} · {c.schedule_days}</small></span>
+            <span class="tl-cap mono">{c.capacity} cupos</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="panel span-8">
+      <header class="panel-head">
+        <h2>{hourlyIsTypical ? 'Afluencia habitual (30 días)' : 'Afluencia de hoy'}</h2>
+        <span class="muted mono">Pico: {peakLabel}</span>
+      </header>
+      <div class="bars" role="img" aria-label="Accesos por hora">
+        {hours.map(([h, c]) => (
+          <div class="bar-col">
+            <span class={`bar${h === peakHour && c > 0 ? ' is-peak' : ''}`} style={`--h: ${Math.max(6, Math.round(c / maxHour * 100))}%`} title={`${c} accesos a las ${h}:00`}></span>
+            <span class="bar-label mono">{h}</span>
+          </div>
+        ))}
+      </div>
+      {hourlyIsTypical && <p class="chart-empty-hint">Hoy aún no hay ingresos. Se muestra el patrón de los últimos 30 días.</p>}
+    </section>
+
+    <section class="panel span-4">
+      <header class="panel-head"><h2>Casilleros</h2><span class="mono accent">{lockPct}% ocupados</span></header>
+      <div class="locker-map">
+        {lockers.map((l: any) => <span class={`lk lk-${l.status}`} title={`${l.code} · ${statusMeta(l.status)[0]}`}>{l.code}</span>)}
+      </div>
+      <p class="lk-legend"><i class="lk-occupied"></i>Ocupado <i class="lk-available"></i>Libre <i class="lk-maintenance"></i>Mantenimiento</p>
+      <a class="btn btn-secondary btn-sm" href={url('locker')}>Gestionar casilleros</a>
+    </section>
+
+    <section class="panel span-4">
+      <header class="panel-head"><h2>Top tienda</h2><a href={url('product')} class="link">Productos ↗</a></header>
+      <ul class="rank">
+        {top.map((t: any) => (
+          <li>
+            <span class="rank-name">{t.name}</span>
+            <span class="rank-bar"><i style={`width: ${maxTop > 0 ? Math.round(Number(t.total) / maxTop * 100) : 0}%`}></i></span>
+            <span class="mono rank-val">{money(t.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="panel span-8 alerts-panel">
+      <header class="panel-head"><h2>Alertas operativas</h2></header>
+      <div class="alert-cols">
+        <div>
+          <h3>Membresías por vencer</h3>
+          {!expiring.length && <p class="muted">Sin vencimientos esta semana.</p>}
+          {expiring.map((x: any) => (
+            <p class="alert-line warn">
+              <a href={url('member', 'show', { id: x.id })}>{x.name}</a>
+              <span class="mono">{daysLeft(x.valid_until) <= 0 ? 'Vence hoy' : `En ${daysLeft(x.valid_until)}d`} · <a href={url('payment', 'create')}>Cobrar</a></span>
+            </p>
+          ))}
+        </div>
+        <div>
+          <h3>Accesos denegados hoy</h3>
+          {!denied.length && <p class="muted">Ningún acceso denegado.</p>}
+          {denied.map((x: any) => <p class="alert-line bad">{x.name} · {x.denial_reason} <span class="mono">{String(x.check_in).slice(11, 16)}</span></p>)}
+        </div>
+        <div>
+          <h3>Stock bajo</h3>
+          {!lowStock.length && <p class="muted">Inventario en orden.</p>}
+          {lowStock.map((x: any) => <p class="alert-line warn"><a href={url('product', 'edit', { id: x.id })}>{x.name}</a> <span class="mono">{x.stock}/{x.min_stock}</span></p>)}
+        </div>
+      </div>
+    </section>
+  </div>
+</Panel>

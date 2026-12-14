@@ -128,6 +128,8 @@ class DietController extends CrudController
         unset($_SESSION['item_errors']);
         $this->render('diets/show', [
             'plan' => $plan,
+            'goals' => self::goals(),
+            'types' => self::mealTypes(),
             'meals' => $this->plans->meals($id),
             'errors' => $errors,
         ]);

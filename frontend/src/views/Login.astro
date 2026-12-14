@@ -1,0 +1,88 @@
+---
+import Logo from '../components/Logo.astro';
+import Csrf from '../components/Csrf.astro';
+import { asset, optional, url } from '../lib/h';
+
+const { data, ctx } = Astro.props;
+const poster = optional('/assets/img/hero-amber.jpg');
+const vid1 = optional('/assets/video/forja-hero-1.mp4');
+const vid2 = optional('/assets/video/forja-hero-2.mp4');
+---
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ingresar · FORJA</title>
+  <link rel="icon" type="image/svg+xml" href={asset('/assets/img/isotipo-forja.svg')}>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href={asset('/assets/css/style.css')}>
+</head>
+<body class="login-stage-body">
+<div class="login-backdrop" aria-hidden="true"></div>
+<main class="login-shell">
+  <div class="login-frame">
+    <section class="login-visual" data-login-reel>
+      <div class="login-media" aria-hidden="true">
+        {vid1 && <video class="login-vid is-active" autoplay muted loop playsinline preload="auto" poster={poster}><source src={vid1} type="video/mp4"></video>}
+        {vid2 && <video class="login-vid" muted loop playsinline preload="metadata" poster={poster}><source src={vid2} type="video/mp4"></video>}
+        {!vid1 && !vid2 && poster && <img class="login-vid is-active" src={poster} alt="">}
+      </div>
+      <div class="login-visual-scrim" aria-hidden="true"></div>
+      <div class="login-visual-top">
+        <span class="lv-tag">Piso FORJA · En vivo</span>
+        <div class="lv-links">
+          <a href={url('home')}>Sitio</a>
+          <a class="lv-pill" href={`${url('home')}#unete`}>Clase gratis</a>
+        </div>
+      </div>
+      <div class="login-visual-bottom">
+        <div class="lv-author">
+          <span class="lv-avatar"><Logo /></span>
+          <div><strong>FORJA Centro</strong><small>Fuerza, clases y nutrición</small></div>
+        </div>
+        {vid1 && vid2 && (
+          <div class="lv-arrows">
+            <button type="button" class="lv-circle" data-reel-prev aria-label="Video anterior">←</button>
+            <button type="button" class="lv-circle" data-reel-next aria-label="Siguiente video">→</button>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section class="login-form-pane">
+      <div class="lf-top">
+        <a class="lf-brand" href={url('home')}><Logo /><span>FORJA</span></a>
+        <a class="lf-back-pill" href={url('home')}>← Volver al sitio</a>
+      </div>
+      <div class="lf-center">
+        <header class="lf-head"><h1>Hola, Staff</h1><p>Bienvenido al panel operativo de FORJA</p></header>
+        <form method="POST" action={url('auth', 'login')} class="form lf-form">
+          <Csrf token={ctx.csrf} />
+          {data.error && <div class="alert alert-error" role="alert"><span>{data.error}</span></div>}
+          <div class="form-group">
+            <label class="sr-only" for="username">Usuario</label>
+            <input id="username" name="username" autocomplete="username" required maxlength="50" placeholder="Usuario (admin o recepcion)" value={data.username}>
+          </div>
+          <div class="form-group">
+            <label class="sr-only" for="password">Contraseña</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Contraseña">
+          </div>
+          <div class="lf-meta-row">
+            <span class="mono">00 / ACCESO AUTORIZADO</span>
+            <a href={url('privacy')}>Privacidad LOPDP</a>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block lf-submit">
+            <span>Ingresar al panel</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"></path></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+</main>
+<script is:inline src={asset('/assets/js/main.js')}></script>
+</body>
+</html>

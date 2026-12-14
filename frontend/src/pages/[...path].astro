@@ -1,0 +1,93 @@
+---
+/**
+ * Único punto de entrada del nodo CLIENTE.
+ * 1. Recibe la petición del navegador.
+ * 2. La reenvía por HTTP al nodo SERVIDOR (API PHP), con cookies y formulario.
+ * 3. Dibuja la pantalla con los datos JSON que responde el SERVIDOR.
+ */
+import Home from '../views/Home.astro';
+import Login from '../views/Login.astro';
+import Dashboard from '../views/Dashboard.astro';
+import CrudIndex from '../views/CrudIndex.astro';
+import CrudForm from '../views/CrudForm.astro';
+import MemberShow from '../views/MemberShow.astro';
+import RoutineShow from '../views/RoutineShow.astro';
+import DietShow from '../views/DietShow.astro';
+import Privacy from '../views/Privacy.astro';
+
+const views: Record<string, any> = {
+  'site/home': Home,
+  'auth/login': Login,
+  'dashboard/index': Dashboard,
+  'crud/index': CrudIndex,
+  'crud/form': CrudForm,
+  'members/show': MemberShow,
+  'routines/show': RoutineShow,
+  'diets/show': DietShow,
+  'privacy/index': Privacy,
+};
+
+const request = Astro.request;
+const requested = new URL(request.url);
+if (requested.pathname !== '/' && requested.pathname !== '/index.php') {
+  return new Response('Recurso no encontrado', { status: 404 });
+}
+
+const api = process.env.API_URL ?? 'http://192.168.50.20';
+const headers: Record<string, string> = { 'x-forwarded-for': Astro.clientAddress };
+for (const name of ['cookie', 'content-type', 'user-agent']) {
+  const value = request.headers.get(name);
+  if (value) headers[name] = value;
+}
+
+let upstream: Response;
+try {
+  upstream = await fetch(`${api}/index.php${requested.search}`, {
+    method: request.method === 'HEAD' ? 'GET' : request.method,
+    headers,
+    body: request.method === 'POST' ? await request.arrayBuffer() : undefined,
+    redirect: 'manual',
+    signal: AbortSignal.timeout(10000),
+  });
+} catch (error) {
+  console.error('Sin respuesta del nodo SERVIDOR:', error);
+  return new Response(
+    '<!doctype html><meta charset="utf-8"><title>Servidor no disponible</title>'
+      + '<body style="font:18px system-ui;padding:12vh 8vw"><h1>502 · El nodo SERVIDOR no responde</h1>'
+      + '<p>El nodo CLIENTE está encendido, pero no puede obtener datos del SERVIDOR.</p></body>',
+    { status: 502, headers: { 'content-type': 'text/html; charset=utf-8' } },
+  );
+}
+
+const cookies = upstream.headers.getSetCookie();
+
+// Redirecciones, descargas y errores del SERVIDOR pasan tal cual al navegador
+if (!upstream.headers.has('x-forja-view')) {
+  const passed = new Headers();
+  for (const name of ['content-type', 'location', 'content-disposition']) {
+    const value = upstream.headers.get(name);
+    if (value) passed.set(name, value);
+  }
+  cookies.forEach((c) => passed.append('set-cookie', c));
+  return new Response(upstream.body, { status: upstream.status, headers: passed });
+}
+
+const payload = await upstream.json();
+const View = views[payload.view];
+if (!View) {
+  return new Response('Vista no disponible', { status: 500 });
+}
+
+const out = Astro.response.headers;
+cookies.forEach((c) => out.append('set-cookie', c));
+out.set('X-Served-By', 'nodo-cliente');
+out.set('X-Data-From', upstream.headers.get('x-served-by') ?? 'nodo-servidor');
+out.set('Cache-Control', 'no-store');
+out.set('X-Content-Type-Options', 'nosniff');
+out.set('X-Frame-Options', 'DENY');
+out.set('Referrer-Policy', 'same-origin');
+out.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+  + "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; script-src 'self'; "
+  + "frame-ancestors 'none'; form-action 'self'");
+---
+<View data={payload.data} ctx={payload.ctx} />

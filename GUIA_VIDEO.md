@@ -14,20 +14,20 @@ Antes de grabar, no muestres el archivo `.env` en pantalla.
 ## 1. Arquitectura y nodos (≈1 min)
 | Nodo | Contenedor | IP | Rol |
 |---|---|---|---|
-| CLIENTE | `forja-cliente` (nginx) | **192.168.50.10** | Sirve CSS/JS y reenvía las peticiones HTTP al servidor. Es el único con puerto publicado (8080). |
-| SERVIDOR | `forja-servidor` (Apache + PHP) | **192.168.50.20** | Router, controladores, modelos y vistas (MVC). |
+| CLIENTE | `forja-cliente` (Astro) | **192.168.50.10** | Toda la interfaz: pide los datos al servidor y dibuja las pantallas. Es el único con puerto publicado (8080). |
+| SERVIDOR | `forja-servidor` (Apache + PHP) | **192.168.50.20** | API: sesión, permisos, validaciones, reglas de negocio y base de datos. No genera pantallas. |
 | BD | `forja-db` (PostgreSQL) | 192.168.50.30 | Datos. Solo el servidor la ve. |
 
 Comandos para mostrar en pantalla:
 ```bash
 docker compose ps
 docker network inspect forja_gymnet --format '{{range .Containers}}{{.Name}} {{.IPv4Address}}{{"\n"}}{{end}}'
-curl -sI http://localhost:8080/ | grep -iE "x-served-by|x-via-client-node"   # → nodo-servidor / 192.168.50.10
-curl -sI http://localhost:8080/assets/css/style.css | grep -i x-served-by   # → nodo-cliente
+curl -sI http://localhost:8080/ | grep -iE "x-served-by|x-data-from"   # → nodo-cliente dibuja, nodo-servidor entrega los datos
+docker compose exec servidor ls /var/www/html                  # el servidor no tiene vistas
 docker logs --tail 3 forja-servidor      # las peticiones llegan desde 192.168.50.10
 ```
-- En la app, **el pie de página** muestra: `CLIENTE (tu IP) → NODO CLIENTE 192.168.50.10 → SERVIDOR 192.168.50.20`.
-- Prueba de dependencia: `docker compose stop servidor` → recarga el navegador → **502 Bad Gateway** (el cliente no funciona sin el servidor). Luego `docker compose start servidor`.
+- **Dentro del panel**, el pie de página muestra: `NAVEGADOR → NODO CLIENTE (Astro) 192.168.50.10 → NODO SERVIDOR (PHP) 192.168.50.20`.
+- Prueba de dependencia: `docker compose stop servidor` → recarga el navegador → **502: "El nodo SERVIDOR no responde"** (el cliente sigue encendido, pero no tiene datos). Luego `docker compose start servidor`.
 
 ## 2. Demo funcional (≈2 min) — los 6 módulos
 0. **Sitio comercial** (público): animaciones, horario, planes y tienda salidos de la base de datos. Envía el formulario de clase gratis (con consentimiento).
@@ -52,7 +52,8 @@ Ve a GitHub → pestaña *Actions* → último run de **CI/CD Pipeline - DevSecO
 | PHPStan nivel 5 | Tipos, métodos y variables | ✅ **0 errores** |
 | Funciones peligrosas | `eval/exec/system/...` | ✅ ninguna llamada |
 | Prepared statements | Sin `->query(` | ✅ el 100 % de las consultas usa `prepare()` + `execute()` |
-| Sanitización de salidas | Cada `echo` / `<?=` en las vistas | ✅ todo pasa por `htmlspecialchars` (`e()`) |
+| Sanitización de salidas | Astro escapa todo; se prohíbe `set:html` e `innerHTML` | ✅ ninguna salida sin escapar |
+| Frontend Astro | `npm ci`, `npm audit` y compilación | ✅ 0 vulnerabilidades (se fijó `css-what` 8.1 por 5 avisos moderados) |
 | Esquema BD en PostgreSQL 14 | `schema.sql` en una BD limpia | ✅ 17 tablas |
 | Credenciales en config/ | Contraseñas escritas en el código | ✅ ahora se leen de variables de entorno (`.env`) |
 
@@ -77,4 +78,4 @@ Controles de seguridad implementados (OWASP):
 - Derechos de acceso, rectificación, eliminación y portabilidad.
 
 ## 4. Cierre (≈20 s)
-Se agregaron 6 módulos (más instructores y dashboard) **sin romper el estilo Cliente-Servidor**. El navegador solo pide y muestra. El servidor valida, aplica las reglas de negocio y accede a la base de datos. Cada incremento pasa por el pipeline.
+Se agregaron 6 módulos (más instructores y dashboard) **sin romper el estilo Cliente-Servidor**. El nodo cliente (Astro) pide y muestra. El servidor (PHP) valida, aplica las reglas de negocio y accede a la base de datos. Cada incremento pasa por el pipeline.

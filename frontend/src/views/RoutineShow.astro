@@ -1,0 +1,76 @@
+---
+import Panel from '../layouts/Panel.astro';
+import Csrf from '../components/Csrf.astro';
+import { url, statusMeta, weekDays, todayNum } from '../lib/h';
+
+const { data, ctx } = Astro.props;
+const { routine, exercises, goals, levels } = data;
+const errors: string[] = Object.values(data.errors ?? {});
+const [stLabel, stTone] = statusMeta(routine.status);
+const today = todayNum();
+---
+<Panel ctx={ctx} title="Rutinas" number="10">
+  <section class="page-head">
+    <div>
+      <p class="eyebrow mono">10 / RUTINA</p>
+      <h1>{routine.name}</h1>
+      <p class="subtitle">{routine.member_name} · {goals[routine.goal] ?? routine.goal} · {levels[routine.level] ?? routine.level} · Instructor: {routine.instructor_name ?? 'sin asignar'}</p>
+    </div>
+    <div class="quick">
+      <span class={`badge badge-${stTone}`}><i></i>{stLabel}</span>
+      <a href={url('routine', 'edit', { id: routine.id })} class="btn btn-secondary">Editar datos</a>
+      <a href={url('routine')} class="btn btn-ghost">Volver</a>
+    </div>
+  </section>
+  <div class="tape" aria-hidden="true"></div>
+
+  {!exercises.length && <div class="alert alert-warn" role="status"><span>Esta rutina aún no tiene ejercicios. Agrega al menos uno para que el miembro pueda seguirla.</span></div>}
+
+  <div class="week-grid">
+    {weekDays.map(([num, dayName]) => {
+      const dayEx = exercises.filter((x: any) => Number(x.day_of_week) === num);
+      const daySets = dayEx.reduce((sum: number, x: any) => sum + Number(x.sets ?? 0), 0);
+      return (
+        <section class={`day${dayEx.length ? '' : ' is-rest'}${num === today ? ' is-today' : ''}`}>
+          <div class="day-head">
+            <h2><span class="mono">{String(num).padStart(2, '0')}</span> {dayName}</h2>
+            {daySets > 0 && <span class="day-sets mono">{daySets} ser.</span>}
+          </div>
+          {!dayEx.length && <p class="muted">Descanso</p>}
+          {dayEx.map((ex: any) => (
+            <article class="ex">
+              <strong>{ex.exercise_name}</strong>
+              <span class="mono">{ex.sets}×{ex.reps}{Number(ex.weight_kg) > 0 && ` · ${Number(ex.weight_kg)} kg`} · {ex.rest_seconds}s</span>
+              {ex.notes && <small>{ex.notes}</small>}
+              <form method="POST" action={url('routine', 'deleteItem')} data-confirm="¿Quitar este ejercicio?">
+                <Csrf token={ctx.csrf} />
+                <input type="hidden" name="id" value={routine.id}>
+                <input type="hidden" name="item_id" value={ex.id}>
+                <button class="x-btn" type="submit" aria-label="Quitar ejercicio">×</button>
+              </form>
+            </article>
+          ))}
+        </section>
+      );
+    })}
+  </div>
+
+  <form method="POST" action={url('routine', 'addItem')} class="card form inline-add">
+    <h2>Agregar ejercicio</h2>
+    {errors.map((err) => <p class="error-message">{err}</p>)}
+    <Csrf token={ctx.csrf} />
+    <input type="hidden" name="id" value={routine.id}>
+    <div class="form-grid cols-6">
+      <div class="form-group"><label for="day_of_week">Día</label>
+        <select id="day_of_week" name="day_of_week" required>{weekDays.map(([num, dayName]) => <option value={num}>{dayName}</option>)}</select></div>
+      <div class="form-group span-2"><label for="exercise_name">Ejercicio</label>
+        <input id="exercise_name" name="exercise_name" maxlength="100" required placeholder="Ej: Sentadilla búlgara"></div>
+      <div class="form-group"><label for="sets">Series</label><input id="sets" type="number" name="sets" min="1" max="10" value="4" required></div>
+      <div class="form-group"><label for="reps">Reps</label><input id="reps" type="number" name="reps" min="1" max="100" value="10" required></div>
+      <div class="form-group"><label for="weight_kg">Peso (kg)</label><input id="weight_kg" type="number" name="weight_kg" min="0" max="999" step="0.5"></div>
+      <div class="form-group"><label for="rest_seconds">Descanso (s)</label><input id="rest_seconds" type="number" name="rest_seconds" min="0" max="600" value="60"></div>
+      <div class="form-group span-4"><label for="notes">Notas técnicas</label><input id="notes" name="notes" maxlength="200" placeholder="Ej: RPE 8, tempo 3-1-1, pausa 1s"></div>
+      <div class="form-group align-end"><button type="submit" class="btn btn-primary">Agregar</button></div>
+    </div>
+  </form>
+</Panel>

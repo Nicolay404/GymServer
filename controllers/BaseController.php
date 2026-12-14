@@ -3,24 +3,74 @@
 /**
  * Controlador base (SERVIDOR)
  *
- * Utilidades comunes: renderizar vistas (respuesta HTML al CLIENTE),
+ * Utilidades comunes: entregar datos al CLIENTE (JSON),
  * redirigir, leer parámetros de forma segura.
  */
 
 abstract class BaseController
 {
     /**
-     * SERVIDOR: genera la respuesta HTML para el CLIENTE.
+     * SERVIDOR: entrega al nodo CLIENTE (Astro) los datos de la pantalla en JSON.
+     * El SERVIDOR no genera HTML; la interfaz la dibuja el CLIENTE.
      *
-     * @param array<string, mixed> $data Variables disponibles en la vista
+     * @param array<string, mixed> $data
      */
     protected function render(string $view, array $data = []): void
     {
-        if (!preg_match('#^[a-z_]+/[a-z_]+$#', $view)) {
-            throw new InvalidArgumentException('Vista inválida');
+        // Las acciones por fila se calculan aquí, donde están los permisos
+        if (isset($data['rowActions'])) {
+            $data['actions'] = array_map($data['rowActions'], $data['rows'] ?? []);
+            unset($data['rowActions']);
         }
-        extract($data, EXTR_SKIP);
-        require __DIR__ . '/../views/' . $view . '.php';
+        // Opciones como lista [valor, etiqueta] para conservar el orden en JSON
+        foreach ($data['fields'] ?? [] as $i => $field) {
+            if (isset($field['options'])) {
+                $pairs = [];
+                foreach ($field['options'] as $value => $label) {
+                    $pairs[] = [(string) $value, $label];
+                }
+                $data['fields'][$i]['options'] = $pairs;
+            }
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Forja-View: 1');
+        print json_encode(
+            ['view' => $view, 'data' => $data, 'ctx' => $this->context($view)],
+            JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+        );
+    }
+
+    /**
+     * Contexto común que el CLIENTE necesita para dibujar la pantalla.
+     *
+     * @return array<string, mixed>
+     */
+    private function context(string $view): array
+    {
+        $controller = (string) ($_GET['controller'] ?? 'home');
+        $sections = [
+            'dashboard', 'access', 'class', 'locker', 'member', 'instructor',
+            'lead', 'payment', 'service', 'product', 'routine', 'diet',
+        ];
+        $usesPanel = $view !== 'site/home' && $view !== 'auth/login';
+        $user = $_SESSION['user'] ?? null;
+
+        return [
+            'csrf' => csrf_token(),
+            'flash' => $usesPanel ? consume_flash() : null,
+            'user' => $user ? ['username' => $user['username'], 'role' => $user['role']] : null,
+            'nav' => array_values(array_filter($sections, fn ($s) => can_access($s))),
+            'canDelete' => can_access($controller, 'delete'),
+            'canExport' => can_access($controller, 'export'),
+            'controller' => $controller,
+            'highlight' => (int) ($_GET['hl'] ?? 0),
+            // Evidencia de los nodos para el pie del panel
+            'serverIp' => $_SERVER['SERVER_ADDR'] ?? 'desconocida',
+            'serverHost' => gethostname() ?: '',
+            'clientNodeIp' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida',
+            'browserIp' => $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '',
+        ];
     }
 
     /**

@@ -235,11 +235,44 @@ jobs:
             php -v
           fi
 
+  # Frontend Astro (nodo CLIENTE): dependencias, XSS y compilación
+  frontend:
+    name: Frontend Astro - Build & Security
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar dependencias exactas
+        run: npm ci --no-fund
+
+      - name: Auditoría de dependencias
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Verificar salidas sin escapar (XSS)
+        run: |
+          # Astro escapa por defecto; set:html e innerHTML saltarían esa protección
+          if grep -rnE "set:html|innerHTML" src public/assets/js; then
+            echo "⚠️ Se encontraron salidas sin escapar"
+            exit 1
+          fi
+
+      - name: Compilar
+        run: npm run build
+
   # Job 6: Build y Validación Final
   build:
     name: Build & Final Validation
     runs-on: ubuntu-latest
-    needs: [code-quality, security-scan, database-tests]
+    needs: [code-quality, security-scan, database-tests, frontend]
     
     steps:
       - name: Checkout código
@@ -257,7 +290,7 @@ jobs:
           [ -d "config" ] && echo "✅ Carpeta config existe" || echo "❌ Falta carpeta config"
           [ -d "models" ] && echo "✅ Carpeta models existe" || echo "❌ Falta carpeta models"
           [ -d "controllers" ] && echo "✅ Carpeta controllers existe" || echo "❌ Falta carpeta controllers"
-          [ -d "views" ] && echo "✅ Carpeta views existe" || echo "❌ Falta carpeta views"
+          [ -d "frontend/src" ] && echo "✅ Carpeta frontend existe" || echo "❌ Falta carpeta frontend"
           [ -d "public" ] && echo "✅ Carpeta public existe" || echo "❌ Falta carpeta public"
           [ -f "public/index.php" ] && echo "✅ index.php existe" || echo "❌ Falta index.php"
       

@@ -1,0 +1,90 @@
+---
+import Panel from '../layouts/Panel.astro';
+import Cell from '../components/Cell.astro';
+import Csrf from '../components/Csrf.astro';
+import { url } from '../lib/h';
+
+const { data, ctx } = Astro.props;
+const { meta, fields, rows, summary, actions } = data;
+const key = meta.key;
+const createText = meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`;
+---
+<Panel ctx={ctx} title={meta.title} number={meta.number}>
+  <section class="page-head">
+    <div class="hero-title-wrap">
+      <span class="title-orb mono">{meta.number}</span>
+      <div><h1>{meta.title}</h1><p class="subtitle">{meta.subtitle}</p></div>
+    </div>
+    <a href={url(key, 'create')} class="btn btn-primary">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      {createText}
+    </a>
+  </section>
+
+  {summary.length > 0 && (
+    <div class="stat-row">
+      {summary.map((s: any) => (
+        <div class={`stat ${s.tone ? `stat-${s.tone}` : ''}`}>
+          <span class="stat-label">{s.label}</span>
+          <span class="stat-value mono">{s.value}</span>
+        </div>
+      ))}
+    </div>
+  )}
+
+  {rows.length === 0 ? (
+    <div class="empty">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 26v12M14 20v24M50 20v24M56 26v12M14 32h36"></path></svg>
+      <h2>Aún no hay registros</h2>
+      <p>Cuando registres el primer {meta.singular.toLowerCase()} aparecerá aquí.</p>
+      <a href={url(key, 'create')} class="btn btn-primary">{meta.createLabel ?? 'Crear el primero'}</a>
+    </div>
+  ) : (
+    <div class="table-shell">
+      <div class="table-tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"></path></svg>
+          <input type="search" placeholder="Filtrar en esta tabla…" data-filter={`#tbl-${key}`} aria-label="Filtrar tabla">
+        </label>
+        <span class="muted mono">{rows.length} registros</span>
+      </div>
+      <div class="table-wrap in-shell">
+        <table class="table" id={`tbl-${key}`}>
+          <thead>
+            <tr>
+              {fields.map((f: any) => <th scope="col">{f.label}</th>)}
+              <th scope="col" class="th-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row: any, r: number) => (
+              <tr class={Number(row.id) === ctx.highlight ? 'is-new' : ''}>
+                {fields.map((f: any, i: number) => <td class={i === 0 ? 'cell-main' : ''}><Cell field={f} row={row} /></td>)}
+                <td class="actions-cell">
+                  {(actions?.[r] ?? []).map((act: any) => act.url ? (
+                    <a href={act.url} class="btn btn-sm btn-ghost">{act.label}</a>
+                  ) : (
+                    <form method="POST" action={url(key, act.post)} class="inline-form" data-confirm={act.confirm}>
+                      <Csrf token={ctx.csrf} />
+                      <input type="hidden" name="id" value={row.id}>
+                      {act.qty !== undefined && <input type="number" name="quantity" value="1" min="1" max={act.qty} class="qty" aria-label="Cantidad">}
+                      <button type="submit" class={`btn btn-sm btn-${act.tone ?? 'secondary'}`}>{act.label}</button>
+                    </form>
+                  ))}
+                  {meta.canEdit && <a href={url(key, 'edit', { id: row.id })} class="btn btn-sm btn-ghost">Editar</a>}
+                  {ctx.canDelete && (
+                    <form method="POST" action={url(key, 'delete')} class="inline-form" data-confirm="¿Eliminar este registro? Esta acción no se puede deshacer.">
+                      <Csrf token={ctx.csrf} />
+                      <input type="hidden" name="id" value={row.id}>
+                      <button type="submit" class="btn btn-sm btn-danger-ghost" aria-label="Eliminar">Eliminar</button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )}
+</Panel>

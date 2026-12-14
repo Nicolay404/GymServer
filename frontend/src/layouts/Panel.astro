@@ -1,0 +1,128 @@
+---
+/** Marco del panel administrativo (menú lateral, barra superior y pie con los nodos). */
+import Logo from '../components/Logo.astro';
+import Csrf from '../components/Csrf.astro';
+import { asset, url, initials } from '../lib/h';
+
+const { ctx, title = 'Panel', number = '01' } = Astro.props;
+const items: [string, string, string][] = [
+  ['dashboard', 'Dashboard', 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z'],
+  ['access', 'Accesos', 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'],
+  ['class', 'Clases', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
+  ['locker', 'Casilleros', 'M4 3h16v18H4zM12 3v18M8 9h1M15 9h1'],
+  ['member', 'Miembros', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
+  ['instructor', 'Instructores', 'M12 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM8.2 13.9 7 22l5-3 5 3-1.2-8.1'],
+  ['lead', 'Prospectos', 'M4 4h16v16H4zM4 7l8 6 8-6'],
+  ['payment', 'Pagos', 'M2 7h20v12H2zM2 11h20M6 15h4'],
+  ['service', 'Servicios', 'M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z'],
+  ['product', 'Productos', 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8'],
+  ['routine', 'Rutinas', 'M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12'],
+  ['diet', 'Dieta semanal', 'M12 21c-4 0-8-3-8-9 0-4 3-6 5-6 1.5 0 2.3.8 3 .8S13.5 6 15 6c2 0 5 2 5 6 0 6-4 9-8 9z'],
+];
+const nav = items.filter(([key]) => ctx.nav.includes(key));
+const userName = ctx.user?.username ?? 'Staff';
+const role = ctx.user?.role ?? '';
+const now = new Date();
+const today = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
+---
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{title} · FORJA</title>
+  <link rel="icon" type="image/svg+xml" href={asset('/assets/img/isotipo-forja.svg')}>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href={asset('/assets/css/style.css')}>
+</head>
+<body class="app-body">
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<aside class="c-sidebar" data-sidebar aria-label="Navegación principal">
+  <div class="c-brand-row">
+    <a class="c-brand" href={url(ctx.user ? 'dashboard' : 'home')} title="FORJA">
+      <span class="c-brand-ico"><Logo /></span>
+      <span class="c-brand-name">FORJA</span>
+    </a>
+    <button type="button" class="c-toggle" data-sidebar-toggle aria-label="Expandir o contraer menú" title="Expandir / contraer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </button>
+  </div>
+
+  <ul class="c-nav">
+    {nav.map(([key, label, path]) => (
+      <li class={ctx.controller === key ? 'is-active' : ''}>
+        <a href={url(key)} title={label} aria-current={ctx.controller === key ? 'page' : undefined}>
+          <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}></path></svg></span>
+          <span class="c-txt">{label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="c-foot">
+    <div class="c-user" title={`${userName} (${role})`}>
+      <span class="c-user-av">{initials(userName)}</span>
+      <span class="c-user-meta">
+        <strong>{userName.charAt(0).toUpperCase() + userName.slice(1)}</strong>
+        <small class="mono">{role || 'staff'}</small>
+      </span>
+    </div>
+    {ctx.user && (
+      <form method="POST" action={url('auth', 'logout')} class="c-logout-form">
+        <Csrf token={ctx.csrf} />
+        <button type="submit" class="c-logout" title="Cerrar sesión">
+          <span class="c-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg></span>
+          <span class="c-txt">Salir</span>
+        </button>
+      </form>
+    )}
+  </div>
+</aside>
+
+<div class="c-shell">
+  <header class="c-topbar">
+    <div class="c-topbar-left">
+      <button type="button" class="util-btn c-mobile-open" data-sidebar-toggle aria-label="Menú">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+      </button>
+      <p class="c-crumb"><span class="mono">{number}</span> <i>/</i> {title}</p>
+    </div>
+    <div class="app-utils">
+      <span class="mono sub-dock-date">{today}</span>
+      <a class="util-btn" href={url('home')} title="Ver sitio público" aria-label="Ver sitio público">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"></path></svg>
+      </a>
+      <a class="util-btn" href={url('privacy')} title="Privacidad LOPDP" aria-label="Política de privacidad">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    {ctx.flash && (
+      <div class={`alert alert-${ctx.flash.type}`} role="status" data-autohide>
+        <span>{ctx.flash.message}</span>
+        <button type="button" class="alert-close" aria-label="Cerrar" data-dismiss>×</button>
+      </div>
+    )}
+    <slot />
+  </main>
+
+  <footer class="footer">
+    <div class="node-strip" aria-label="Nodos de la arquitectura">
+      <span class="node"><i class="dot dot-client"></i>NAVEGADOR <b class="mono">{ctx.browserIp || 'local'}</b></span>
+      <span class="node-arrow" aria-hidden="true">→ HTTP →</span>
+      <span class="node"><i class="dot dot-proxy"></i>NODO CLIENTE (Astro) <b class="mono">{ctx.clientNodeIp}</b></span>
+      <span class="node-arrow" aria-hidden="true">→ API →</span>
+      <span class="node"><i class="dot dot-server"></i>NODO SERVIDOR (PHP) <b class="mono">{ctx.serverIp}</b> · {ctx.serverHost}</span>
+    </div>
+    <p class="footer-copy">FORJA Centro de Entrenamiento · Arquitectura Cliente-Servidor · Astro + PHP + PostgreSQL ·
+      <a href={url('privacy')}>Política de privacidad</a></p>
+  </footer>
+</div>
+<script is:inline src={asset('/assets/js/main.js')}></script>
+</body>
+</html>

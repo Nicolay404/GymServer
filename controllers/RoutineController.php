@@ -124,6 +124,8 @@ class RoutineController extends CrudController
         unset($_SESSION['item_errors']);
         $this->render('routines/show', [
             'routine' => $routine,
+            'goals' => self::goals(),
+            'levels' => self::levels(),
             'exercises' => $this->routines->exercises($id),
             'errors' => $errors,
         ]);

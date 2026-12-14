@@ -1,4 +1,4 @@
-# NODO SERVIDOR: Apache + PHP 8.2 con la aplicación MVC (modelos, controladores, vistas)
+# NODO SERVIDOR: Apache + PHP 8.2 con la API (router, controladores y modelos). Sin interfaz.
 FROM php:8.2-apache
 
 RUN apt-get update \
@@ -13,7 +13,6 @@ RUN apt-get update \
 COPY config/ /var/www/html/config/
 COPY models/ /var/www/html/models/
 COPY controllers/ /var/www/html/controllers/
-COPY views/ /var/www/html/views/
 COPY public/ /var/www/html/public/
 
 RUN chown -R www-data:www-data /var/www/html

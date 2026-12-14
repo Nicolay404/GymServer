@@ -1,0 +1,84 @@
+---
+import Panel from '../layouts/Panel.astro';
+import Csrf from '../components/Csrf.astro';
+import { url, money, fmtDate, fmtDateTime, statusMeta, methods, initials } from '../lib/h';
+
+const { data, ctx } = Astro.props;
+const { profile, id } = data;
+const m = profile.member;
+const [stLabel, stTone] = statusMeta(m.status);
+---
+<Panel ctx={ctx} title="Miembros" number="04">
+  <section class="page-head">
+    <div class="member-hero-id">
+      <span class="member-mono-avatar" aria-hidden="true">{initials(m.name)}</span>
+      <div>
+        <p class="eyebrow mono">04 / FICHA DEL MIEMBRO</p>
+        <h1>{m.name}</h1>
+        <p class="subtitle">{m.email} · {m.phone ?? 'sin teléfono'} · Inscrito el <span class="mono">{fmtDate(m.registration_date)}</span></p>
+      </div>
+    </div>
+    <div class="quick">
+      <span class={`badge badge-${stTone}`}><i></i>{stLabel}</span>
+      {ctx.canExport && <a class="btn btn-secondary" href={url('member', 'export', { id })}>Exportar datos (JSON)</a>}
+      <a class="btn btn-secondary" href={url('member', 'edit', { id })}>Rectificar</a>
+      <a class="btn btn-ghost" href={url('member')}>Volver</a>
+    </div>
+  </section>
+  <div class="tape" aria-hidden="true"></div>
+
+  <p class="purpose">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+    <span>Consentimiento de datos:
+      <strong>{m.privacy_consent ? `otorgado el ${fmtDateTime(m.consent_date)}` : 'no registrado'}</strong>.
+      Esta ficha reúne todos los datos personales que el gimnasio guarda del miembro (derecho de acceso). La exportación JSON cubre la portabilidad.</span>
+  </p>
+
+  <div class="dash-grid">
+    <section class="panel span-6">
+      <header class="panel-head"><h2>Pagos</h2></header>
+      {!profile.payments.length && <p class="muted">Sin pagos.</p>}
+      <ul class="list">
+        {profile.payments.map((p: any) => (
+          <li><span class="mono time">{fmtDate(p.payment_date)}</span>
+            <span class="grow">{p.membership}<small>{methods[p.payment_method] ?? p.payment_method}</small></span>
+            <span class="mono">{money(p.amount)}</span></li>
+        ))}
+      </ul>
+    </section>
+    <section class="panel span-6">
+      <header class="panel-head"><h2>Últimos accesos</h2></header>
+      {!profile.accesses.length && <p class="muted">Sin accesos registrados.</p>}
+      <ul class="list">
+        {profile.accesses.slice(0, 6).map((a: any) => (
+          <li><span class="mono time">{fmtDateTime(a.check_in)}</span>
+            <span class="grow">{a.access_granted ? 'Permitido' : `Denegado: ${a.denial_reason}`}</span></li>
+        ))}
+      </ul>
+    </section>
+    <section class="panel span-4">
+      <header class="panel-head"><h2>Casillero</h2></header>
+      {!profile.lockers.length && <p class="muted">Sin casillero.</p>}
+      {profile.lockers.map((l: any) => <p><strong class="mono">{l.code}</strong> · hasta <span class="mono">{fmtDate(l.end_date)}</span></p>)}
+    </section>
+    <section class="panel span-4">
+      <header class="panel-head"><h2>Rutinas</h2></header>
+      {!profile.routines.length && <p class="muted">Sin rutinas.</p>}
+      {profile.routines.map((r: any) => <p>{r.name} <span class={`badge badge-${statusMeta(r.status)[1]}`}><i></i>{statusMeta(r.status)[0]}</span></p>)}
+    </section>
+    <section class="panel span-4">
+      <header class="panel-head"><h2>Planes de alimentación</h2></header>
+      {!profile.diets.length && <p class="muted">Sin planes.</p>}
+      {profile.diets.map((d: any) => <p>{d.name} · <span class="mono">{d.daily_calories} kcal</span></p>)}
+    </section>
+  </div>
+
+  {ctx.canDelete && (
+    <form method="POST" action={url('member', 'delete')} class="danger-zone" data-confirm="Se eliminarán el miembro y TODOS sus datos (pagos, rutinas, dietas, accesos). ¿Continuar?">
+      <Csrf token={ctx.csrf} />
+      <input type="hidden" name="id" value={id}>
+      <div><strong>Derecho de eliminación</strong><p class="muted">Borra al miembro y todos sus datos asociados de forma definitiva.</p></div>
+      <button type="submit" class="btn btn-danger">Eliminar todos los datos</button>
+    </form>
+  )}
+</Panel>

@@ -1,0 +1,91 @@
+---
+import Panel from '../layouts/Panel.astro';
+import Csrf from '../components/Csrf.astro';
+import { url } from '../lib/h';
+
+const { data, ctx } = Astro.props;
+const { meta, fields, id } = data;
+const values = data.values ?? {};
+const errors = data.errors ?? {};
+const key = meta.key;
+const isEdit = id !== null;
+const heading = isEdit ? `Editar ${meta.singular.toLowerCase()}` : (meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`);
+const hasErrors = Object.keys(errors).length > 0;
+const htmlTypes: Record<string, string> = { money: 'number', number: 'number', date: 'date', time: 'time', email: 'email', tel: 'tel' };
+---
+<Panel ctx={ctx} title={meta.title} number={meta.number}>
+  <section class="page-head">
+    <div class="hero-title-wrap">
+      <span class="title-orb mono">{meta.number}</span>
+      <div><h1>{heading}</h1><p class="subtitle">{meta.subtitle}</p></div>
+    </div>
+    <a href={url(key)} class="btn btn-secondary">← Volver al listado</a>
+  </section>
+
+  <form method="POST" action={url(key, isEdit ? 'update' : 'store')} class="form card" novalidate>
+    <Csrf token={ctx.csrf} />
+    {isEdit && <input type="hidden" name="id" value={id}>}
+
+    {errors._form ? (
+      <div class="alert alert-error" role="alert"><span>{errors._form}</span></div>
+    ) : hasErrors && (
+      <div class="alert alert-error" role="alert"><span>Revisa los campos marcados.</span></div>
+    )}
+
+    {meta.purpose && (
+      <p class="purpose">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        <span><strong>Finalidad del tratamiento:</strong> {meta.purpose}</span>
+      </p>
+    )}
+
+    <div class="form-grid">
+      {fields.map((f: any) => {
+        const name = f.name;
+        const type = f.type ?? 'text';
+        const raw = values[name] ?? '';
+        let val = typeof raw === 'boolean' ? (raw ? '1' : '') : String(raw);
+        if (type === 'time') val = val.slice(0, 5);
+        const err = errors[name];
+        const wide = type === 'textarea' || type === 'checkbox';
+        const describedBy = [err ? `err-${name}` : '', f.help ? `help-${name}` : ''].filter(Boolean).join(' ') || undefined;
+        return (
+          <div class={`form-group${wide ? ' span-2' : ''}${err ? ' has-error' : ''}`}>
+            {type === 'checkbox' ? (
+              <label class="check">
+                <input type="checkbox" id={name} name={name} value="1" checked={['1', 't', 'true'].includes(val)} aria-describedby={describedBy}>
+                <span>{f.label}{f.required && ' *'} {f.link && <a href={f.link} target="_blank" rel="noopener">Leer política</a>}</span>
+              </label>
+            ) : (
+              <>
+                <label for={name}>{f.label}{f.required && <span class="req"> *</span>}</label>
+                {type === 'select' ? (
+                  <select id={name} name={name} required={!!f.required} aria-describedby={describedBy}>
+                    <option value="">— Seleccione —</option>
+                    {(f.options ?? []).map(([optValue, optLabel]: [string, string]) => (
+                      <option value={optValue} data-price={f.option_data?.[optValue]} selected={val === optValue}>{optLabel}</option>
+                    ))}
+                  </select>
+                ) : type === 'textarea' ? (
+                  <textarea id={name} name={name} rows="3" maxlength={f.maxlength}>{val}</textarea>
+                ) : (
+                  <input type={htmlTypes[type] ?? 'text'} id={name} name={name} value={val} required={!!f.required}
+                    min={f.min} max={f.max} maxlength={f.maxlength}
+                    step={type === 'money' ? '0.01' : undefined} inputmode={type === 'money' ? 'decimal' : undefined}
+                    aria-describedby={describedBy}>
+                )}
+              </>
+            )}
+            {f.help && <small class="help" id={`help-${name}`}>{f.help}</small>}
+            {err && <small class="error-message" id={`err-${name}`}>{err}</small>}
+          </div>
+        );
+      })}
+    </div>
+
+    <div class="form-actions">
+      <a href={url(key)} class="btn btn-ghost">Cancelar</a>
+      <button type="submit" class="btn btn-primary">{isEdit ? 'Guardar cambios' : 'Guardar'}</button>
+    </div>
+  </form>
+</Panel>

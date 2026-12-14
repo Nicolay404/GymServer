@@ -1,9 +1,9 @@
 # Demo de arquitectura Cliente-Servidor en nodos separados con IPs fijas.
 #
-#   Navegador --> NODO CLIENTE 192.168.50.10 (nginx, puerto 8080 en el host)
-#                     | HTTP
+#   Navegador --> NODO CLIENTE 192.168.50.10 (Astro, puerto 8080 en el host)
+#                     | HTTP (API JSON)
 #                     v
-#                 NODO SERVIDOR 192.168.50.20 (Apache + PHP, MVC)
+#                 NODO SERVIDOR 192.168.50.20 (Apache + PHP: reglas de negocio)
 #                     | TCP 5432
 #                     v
 #                 BASE DE DATOS 192.168.50.30 (PostgreSQL)
@@ -67,14 +67,15 @@ services:
         ipv4_address: 192.168.50.20
 
   cliente:
-    image: nginx:1.27-alpine
+    build:
+      context: ./frontend
     container_name: forja-cliente
     hostname: nodo-cliente
+    environment:
+      API_URL: http://192.168.50.20
+      TZ: America/Guayaquil
     ports:
-      - "8080:80"
-    volumes:
-      - ./docker/cliente/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./public/assets:/usr/share/nginx/html/assets:ro
+      - "8080:4321"
     depends_on:
       - servidor
     networks:

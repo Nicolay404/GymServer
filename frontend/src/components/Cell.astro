@@ -1,0 +1,33 @@
+---
+/** Celda de tabla formateada según el campo. Astro escapa todos los valores. */
+import { money, fmtDate, fmtDateTime, statusMeta, isoDate, addDays } from '../lib/h';
+
+const { field, row } = Astro.props;
+const value = row[field.list_key ?? field.name] ?? null;
+const format = field.format ?? 'text';
+const empty = value === null || value === '';
+const today = isoDate();
+const [label, tone] = statusMeta(value);
+const option = (field.options ?? []).find((o: [string, string]) => o[0] === String(value))?.[1] ?? value;
+---
+{format === 'badge' && <span class={`badge badge-${tone}`}><i></i>{label}</span>}
+{format === 'money' && <span class="mono num">{money(value)}</span>}
+{format === 'date' && <span class="mono">{fmtDate(value)}</span>}
+{format === 'datetime' && <span class="mono">{fmtDateTime(value)}</span>}
+{format === 'time' && <span class="mono">{String(value ?? '').slice(0, 5)}</span>}
+{format === 'mono' && <span class="mono">{value ?? '—'}</span>}
+{format === 'option' && option}
+{format === 'count' && (Number(value ?? 0) === 0
+  ? <span class="badge badge-warn"><i></i>Sin cargar</span>
+  : <span class="mono">{Number(value)}</span>)}
+{format === 'alert' && (value
+  ? <span class={`badge badge-${['Vencido', 'Agotado'].includes(value) ? 'bad' : 'warn'}`}><i></i>{value}</span>
+  : <span class="muted">—</span>)}
+{format === 'validity' && (empty
+  ? <span class="badge badge-muted"><i></i>Sin pago</span>
+  : value < today
+    ? <span class="badge badge-bad"><i></i>Vencida {fmtDate(value)}</span>
+    : value <= addDays(today, 7)
+      ? <span class="badge badge-warn"><i></i>Vence {fmtDate(value)}</span>
+      : <span class="badge badge-ok"><i></i>{fmtDate(value)}</span>)}
+{format === 'text' && (empty ? '—' : value)}

@@ -1,0 +1,104 @@
+---
+import Panel from '../layouts/Panel.astro';
+import Csrf from '../components/Csrf.astro';
+import { url, fmtDate, fmtDateTime, addDays, weekDays, todayNum } from '../lib/h';
+
+const { data, ctx } = Astro.props;
+const { plan, meals, goals, types } = data;
+const errors: string[] = Object.values(data.errors ?? {});
+const target = Number(plan.daily_calories);
+const today = todayNum();
+const meal = (day: number, type: string) => meals.find((m: any) => Number(m.day_of_week) === day && m.meal_type === type);
+const total = (day: number, key: string) => meals.filter((m: any) => Number(m.day_of_week) === day).reduce((s: number, m: any) => s + Number(m[key] ?? 0), 0);
+const mealTypes = Object.entries(types) as [string, string][];
+---
+<Panel ctx={ctx} title="Dieta semanal" number="11">
+  <section class="page-head">
+    <div>
+      <p class="eyebrow mono">11 / PLAN NUTRICIONAL</p>
+      <h1>{plan.name}</h1>
+      <p class="subtitle">{plan.member_name} · {goals[plan.goal] ?? plan.goal} · Semana <span class="mono">{fmtDate(plan.week_start)} – {fmtDate(addDays(plan.week_start, 6))}</span> · Objetivo <span class="mono">{target} kcal/día</span></p>
+    </div>
+    <div class="quick">
+      <a href={url('diet', 'edit', { id: plan.id })} class="btn btn-secondary">Editar plan</a>
+      <a href={url('diet')} class="btn btn-ghost">Volver</a>
+    </div>
+  </section>
+  <div class="tape" aria-hidden="true"></div>
+
+  <p class="purpose">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+    <span>Dato sensible de salud · Consentimiento explícito registrado el <strong class="mono">{fmtDateTime(plan.health_consent_date)}</strong> (LOPDP art. 26).</span>
+  </p>
+
+  <div class="table-wrap">
+    <table class="table diet-table">
+      <thead>
+        <tr>
+          <th scope="col">Comida</th>
+          {weekDays.map(([num, d]) => <th scope="col" class={num === today ? 'is-today' : ''}>{d.slice(0, 3)}{num === today && ' · Hoy'}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {mealTypes.map(([tKey, tLabel]) => (
+          <tr>
+            <th scope="row">{tLabel}</th>
+            {weekDays.map(([num]) => {
+              const m = meal(num, tKey);
+              return (
+                <td class={num === today ? 'is-today' : ''}>
+                  {m ? (
+                    <div class="meal">
+                      <span>{m.description}</span>
+                      <small class="mono">{m.calories ?? '—'} kcal · {m.protein_g ?? '—'} g prot.</small>
+                      <form method="POST" action={url('diet', 'deleteItem')} data-confirm="¿Quitar esta comida?">
+                        <Csrf token={ctx.csrf} />
+                        <input type="hidden" name="id" value={plan.id}>
+                        <input type="hidden" name="item_id" value={m.id}>
+                        <button type="submit" class="x-btn" aria-label="Quitar comida">×</button>
+                      </form>
+                    </div>
+                  ) : <span class="muted">—</span>}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+        <tr class="totals">
+          <th scope="row">Total del día</th>
+          {weekDays.map(([num]) => {
+            const tot = total(num, 'calories');
+            const diff = tot - target;
+            const tone = tot === 0 ? 'muted' : Math.abs(diff) <= target * 0.1 ? 'ok' : 'warn';
+            const diffLabel = tot === 0 ? 'Sin cargar' : diff === 0 ? 'En meta' : `${diff > 0 ? '+' : ''}${diff} kcal`;
+            return (
+              <td class={num === today ? 'is-today' : ''}>
+                <span class={`badge badge-${tone}`}><i></i>{tot} kcal</span>
+                <small class="kcal-delta mono">{diffLabel} · {Math.round(total(num, 'protein_g'))} g prot.</small>
+              </td>
+            );
+          })}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">Verde: dentro de ±10% del objetivo calórico. Ámbar: fuera de rango (aviso, no bloquea).</p>
+
+  <form method="POST" action={url('diet', 'addItem')} class="card form inline-add">
+    <h2>Agregar o reemplazar comida</h2>
+    {errors.map((err) => <p class="error-message">{err}</p>)}
+    <Csrf token={ctx.csrf} />
+    <input type="hidden" name="id" value={plan.id}>
+    <div class="form-grid cols-6">
+      <div class="form-group"><label for="day_of_week">Día</label>
+        <select id="day_of_week" name="day_of_week" required>{weekDays.map(([num, d]) => <option value={num}>{d}</option>)}</select></div>
+      <div class="form-group"><label for="meal_type">Comida</label>
+        <select id="meal_type" name="meal_type" required>{mealTypes.map(([k, label]) => <option value={k}>{label}</option>)}</select></div>
+      <div class="form-group span-2"><label for="description">Descripción</label>
+        <input id="description" name="description" maxlength="500" required placeholder="Ej: Encebollado de pescado sin chifles"></div>
+      <div class="form-group"><label for="calories">Kcal</label><input id="calories" type="number" name="calories" min="0" max="3000"></div>
+      <div class="form-group"><label for="protein_g">Proteína (g)</label><input id="protein_g" type="number" name="protein_g" min="0" max="300" step="0.5"></div>
+      <div class="form-group align-end"><button type="submit" class="btn btn-primary">Guardar comida</button></div>
+    </div>
+  </form>
+</Panel>
