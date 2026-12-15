@@ -1,0 +1,32 @@
+# NODO SERVIDOR en Render (plan gratuito): API PHP + PostgreSQL
+databases:
+  - name: forja-db
+    plan: free
+    region: oregon
+    databaseName: gimnasio_db
+    user: gym_app
+    ipAllowList: []  # sin acceso desde internet
+
+services:
+  - type: web
+    name: forja-servidor
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./docker/servidor/Dockerfile
+    dockerContext: .
+    envVars:
+      - { key: PORT, value: "80" }
+      - { key: AUTO_MIGRATE, value: "1" }
+      - { key: PGTZ, value: America/Guayaquil }
+      - { key: DB_HOST, fromDatabase: { name: forja-db, property: host } }
+      - { key: DB_PORT, fromDatabase: { name: forja-db, property: port } }
+      - { key: DB_NAME, fromDatabase: { name: forja-db, property: database } }
+      - { key: DB_USER, fromDatabase: { name: forja-db, property: user } }
+      - { key: DB_PASS, fromDatabase: { name: forja-db, property: password } }
+      # Render pide estos valores al crear el servicio; no se guardan en el repositorio
+      - { key: API_KEY, sync: false }
+      - { key: ADMIN_USER, value: admin }
+      - { key: ADMIN_PASS, sync: false }
+      - { key: RECEP_USER, value: recepcion }
+      - { key: RECEP_PASS, sync: false }

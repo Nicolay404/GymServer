@@ -14,6 +14,9 @@ COPY config/ /var/www/html/config/
 COPY models/ /var/www/html/models/
 COPY controllers/ /var/www/html/controllers/
 COPY public/ /var/www/html/public/
+COPY database/schema.sql docker/servidor/init-db.php /opt/forja/
 
 RUN chown -R www-data:www-data /var/www/html
 EXPOSE 80
+# AUTO_MIGRATE=1 (nube): crea las tablas en el primer arranque. En Docker Compose lo hace PostgreSQL.
+CMD ["sh", "-c", "php /opt/forja/init-db.php && exec apache2-foreground"]

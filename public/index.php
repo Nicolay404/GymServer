@@ -34,6 +34,13 @@ spl_autoload_register(function ($class) {
 require_once BASE_PATH . '/config/database.php';
 require_once BASE_PATH . '/config/helpers.php';
 
+// SERVIDOR: si hay clave configurada (nube), solo atiende al nodo CLIENTE
+$apiKey = (string) getenv('API_KEY');
+if ($apiKey !== '' && !hash_equals($apiKey, (string) ($_SERVER['HTTP_X_API_KEY'] ?? ''))) {
+    http_response_code(403);
+    die('Acceso solo a través del nodo cliente.');
+}
+
 // SERVIDOR: cabeceras de seguridad enviadas al CLIENTE
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -51,7 +58,8 @@ header('X-Served-By: ' . (gethostname() ?: 'servidor'));
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
-    'secure' => (($_SERVER['HTTPS'] ?? '') === 'on'),
+    'secure' => (($_SERVER['HTTPS'] ?? '') === 'on')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
 ]);
 session_start();
 

@@ -1,14 +1,14 @@
 /** Utilidades de presentación (nodo CLIENTE). Sin reglas de negocio. */
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+// Fechas en hora de Ecuador aunque el nodo corra en otra zona (Vercel usa UTC)
+process.env.TZ = 'America/Guayaquil';
 
-const ASSETS_ROOT = process.env.ASSETS_DIR ?? join(process.cwd(), 'public');
+const available = new Set(__ASSETS__);
 
 /** Recurso estático con versión para evitar caché antigua. */
 export const asset = (path: string) => `${path}?v=${__BUILD__}`;
 
 /** Devuelve la URL del recurso solo si existe. */
-export const optional = (path: string) => (existsSync(join(ASSETS_ROOT, path)) ? asset(path) : '');
+export const optional = (path: string) => (available.has(path) ? asset(path) : '');
 
 export const photo = (...names: string[]) => {
   for (const name of names) {

@@ -13,7 +13,7 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321 ASSETS_DIR=/app/dist/client
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321
 USER node
 EXPOSE 4321
 CMD ["node", "./dist/server/entry.mjs"]
