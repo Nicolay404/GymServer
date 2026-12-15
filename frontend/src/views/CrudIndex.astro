@@ -17,10 +17,12 @@ const createText = meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`;
       <span class="title-orb mono">{meta.number}</span>
       <div><h1>{meta.title}</h1><p class="subtitle">{meta.subtitle}</p></div>
     </div>
-    <a href={url(key, 'create')} class="btn btn-primary">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-      {createText}
-    </a>
+    {ctx.canCreate && (
+      <a href={url(key, 'create')} class="btn btn-primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        {createText}
+      </a>
+    )}
   </section>
 
   {summary.length > 0 && (
@@ -41,7 +43,7 @@ const createText = meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`;
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 26v12M14 20v24M50 20v24M56 26v12M14 32h36"></path></svg>
       <h2>Aún no hay registros</h2>
       <p>Cuando registres el primer {meta.singular.toLowerCase()} aparecerá aquí.</p>
-      <a href={url(key, 'create')} class="btn btn-primary">{meta.createLabel ?? 'Crear el primero'}</a>
+      {ctx.canCreate && <a href={url(key, 'create')} class="btn btn-primary">{meta.createLabel ?? 'Crear el primero'}</a>}
     </div>
   ) : (
     <div class="table-shell">
@@ -66,7 +68,7 @@ const createText = meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`;
                 {fields.map((f: any, i: number) => <td class={i === 0 ? 'cell-main' : ''}><Cell field={f} row={row} /></td>)}
                 <td class="actions-cell">
                   {(actions?.[r] ?? []).map((act: any) => act.url ? (
-                    <a href={act.url} class="btn btn-sm btn-ghost">{act.label}</a>
+                    <a href={act.url} class={`btn btn-sm btn-${act.tone ?? 'ghost'}`} target={act.external ? '_blank' : undefined} rel={act.external ? 'noopener noreferrer' : undefined}>{act.label}</a>
                   ) : (
                     <form method="POST" action={url(key, act.post)} class="inline-form" data-confirm={act.confirm}>
                       <Csrf token={ctx.csrf} />
@@ -75,7 +77,7 @@ const createText = meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`;
                       <button type="submit" class={`btn btn-sm btn-${act.tone ?? 'secondary'}`}>{act.label}</button>
                     </form>
                   ))}
-                  {meta.canEdit && <a href={url(key, 'edit', { id: row.id })} class="btn btn-sm btn-ghost">Editar</a>}
+                  {meta.canEdit && ctx.canEdit && <a href={url(key, 'edit', { id: row.id })} class="btn btn-sm btn-ghost">Editar</a>}
                   {ctx.canDelete && (
                     <form method="POST" action={url(key, 'delete')} class="inline-form" data-confirm="¿Eliminar este registro? Esta acción no se puede deshacer.">
                       <Csrf token={ctx.csrf} />

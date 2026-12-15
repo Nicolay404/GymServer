@@ -96,6 +96,11 @@ class MemberController extends CrudController
             flash('error', 'Miembro no encontrado.');
             $this->redirect('member');
         }
+        if (current_role() !== 'admin') {
+            // LOPDP art. 26: datos de salud y planes técnicos solo visibles para admin
+            $profile['routines'] = [];
+            $profile['diets'] = [];
+        }
         audit('view', 'member', $id);
         $this->render('members/show', ['profile' => $profile, 'id' => $id]);
     }

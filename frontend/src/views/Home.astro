@@ -9,7 +9,7 @@ import Csrf from '../components/Csrf.astro';
 import { asset, optional, photo, url, money } from '../lib/h';
 
 const { data, ctx } = Astro.props;
-const { stats, services, classes, plans, products, coaches, hourlyIsTypical, interests, trialOk } = data;
+const { stats, services, classes, plans, products, coaches, hourlyIsTypical, interests, whatsappUrl, trialOk } = data;
 const errors = data.errors ?? {};
 const old = data.old ?? {};
 
@@ -508,11 +508,24 @@ const trialAction = `${url('home', 'trial')}#unete`;
             <li>Acceso a vestidores y casilleros de cortesía</li>
             <li>Datos protegidos bajo LOPDP Ecuador</li>
           </ul>
+          {whatsappUrl && (
+            <div style="margin-top:22px">
+              <a class="pill-btn pill-glass" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                <span>O escríbenos por WhatsApp</span>
+                <span class="btn-arrow-chip" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          )}
         </div>
 
         <form class="join-form" method="POST" action={trialAction} novalidate>
           <Csrf token={ctx.csrf} />
-          {trialOk && <p class="ok" role="status">Listo, {trialOk}. Un coach te contactará en menos de 24 horas.</p>}
+          {trialOk && (
+            <p class="ok" role="status">
+              Listo, {trialOk}. Tu solicitud quedó registrada y un coach te escribirá por WhatsApp o correo en menos de 24 h.
+              {whatsappUrl && <> <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">Abrir WhatsApp ahora ↗</a></>}
+            </p>
+          )}
           <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="field">
             <label for="f-name">Nombre completo</label>

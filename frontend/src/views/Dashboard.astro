@@ -281,7 +281,12 @@ const ring = 2 * Math.PI * 40;
         <div>
           <h3>Stock bajo</h3>
           {!lowStock.length && <p class="muted">Inventario en orden.</p>}
-          {lowStock.map((x: any) => <p class="alert-line warn"><a href={url('product', 'edit', { id: x.id })}>{x.name}</a> <span class="mono">{x.stock}/{x.min_stock}</span></p>)}
+          {lowStock.map((x: any) => (
+            <p class="alert-line warn">
+              <a href={ctx.isAdmin ? url('product', 'edit', { id: x.id }) : url('product')}>{x.name}</a>
+              <span class="mono">{x.stock}/{x.min_stock}</span>
+            </p>
+          ))}
         </div>
       </div>
     </section>

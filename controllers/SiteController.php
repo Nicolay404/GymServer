@@ -82,6 +82,12 @@ class SiteController extends BaseController
                 $hourly = $typical;
             }
         }
+        $waDigits = preg_replace('/\D+/', '', (string) getenv('WHATSAPP_NUMBER')) ?? '';
+        $waText = 'Hola FORJA, quiero agendar mi primera clase de prueba gratis.';
+        $whatsappUrl = strlen($waDigits) >= 10
+            ? 'https://wa.me/' . $waDigits . '?text=' . rawurlencode($waText)
+            : '';
+
         $this->render('site/home', [
             'stats' => $site->stats(),
             'services' => $site->services(),
@@ -92,6 +98,7 @@ class SiteController extends BaseController
             'hourly' => $hourly,
             'hourlyIsTypical' => $hourlyIsTypical,
             'interests' => LeadController::interests(),
+            'whatsappUrl' => $whatsappUrl,
             'errors' => $errors,
             'old' => $old,
             'trialOk' => $ok,

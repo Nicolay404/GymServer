@@ -73,6 +73,28 @@ class LeadController extends CrudController
         return $data;
     }
 
+    protected function rowActions(array $row): array
+    {
+        $digits = preg_replace('/\D+/', '', (string) ($row['phone'] ?? '')) ?? '';
+        if (strlen($digits) === 10 && str_starts_with($digits, '0')) {
+            $digits = '593' . substr($digits, 1);
+        }
+        if (strlen($digits) < 10) {
+            return [];
+        }
+        $interests = self::interests();
+        $topic = $interests[(string) ($row['interest'] ?? 'general')] ?? 'entrenamiento';
+        $text = 'Hola ' . (string) $row['name']
+            . ', te escribimos de FORJA Centro de Entrenamiento para coordinar tu clase de prueba gratis ('
+            . $topic . '). ¿Qué día y hora te queda mejor?';
+        return [[
+            'label' => 'WhatsApp ↗',
+            'url' => 'https://wa.me/' . $digits . '?text=' . rawurlencode($text),
+            'external' => true,
+            'tone' => 'secondary',
+        ]];
+    }
+
     protected function summary(array $rows): array
     {
         $new = count(array_filter($rows, fn ($r) => $r['status'] === 'new'));

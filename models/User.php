@@ -30,25 +30,26 @@ class User extends BaseModel
     }
 
     /**
-     * Si no hay usuarios, crea las cuentas iniciales desde variables de entorno
-     * (ADMIN_USER/ADMIN_PASS y, opcional, RECEP_USER/RECEP_PASS en .env).
+     * Asegura que existan las cuentas configuradas en variables de entorno
+     * (ADMIN_USER/ADMIN_PASS y, opcional, RECEP_USER/RECEP_PASS).
      */
     private function bootstrap(): void
     {
-        if ((int) $this->fetchValue('SELECT COUNT(*) FROM users') > 0) {
-            return;
-        }
         $accounts = [
             'admin' => [getenv('ADMIN_USER') ?: '', getenv('ADMIN_PASS') ?: ''],
             'recepcion' => [getenv('RECEP_USER') ?: '', getenv('RECEP_PASS') ?: ''],
         ];
         foreach ($accounts as $role => [$user, $secret]) {
-            if ($user !== '' && strlen($secret) >= 8) {
-                $this->create([
-                    'username' => $user,
-                    'password_hash' => password_hash($secret, PASSWORD_DEFAULT),
-                    'role' => $role,
-                ]);
+            if ($user === '' || strlen($secret) < 8) {
+                continue;
+            }
+            $exists = $this->fetchValue('SELECT 1 FROM users WHERE username = :u', ['u' => $user]);
+            if (!$exists) {
+                $this->run(
+                    'INSERT INTO users (username, password_hash, role) VALUES (:u, :h, :r) '
+                    . 'ON CONFLICT (username) DO NOTHING',
+                    ['u' => $user, 'h' => password_hash($secret, PASSWORD_DEFAULT), 'r' => $role]
+                );
             }
         }
     }

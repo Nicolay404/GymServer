@@ -42,8 +42,18 @@ function can_access(string $controller, string $action = 'index'): bool
         return true;
     }
     if ($role === 'recepcion') {
-        $allowed = ['dashboard', 'access', 'member', 'payment', 'class', 'locker', 'product', 'lead', 'auth'];
-        return in_array($controller, $allowed, true) && !in_array($action, ['delete', 'export'], true);
+        $map = [
+            'dashboard' => ['index'],
+            'access' => ['index', 'create', 'store', 'checkout'],
+            'member' => ['index', 'create', 'store', 'edit', 'update', 'show'],
+            'payment' => ['index', 'create', 'store'],
+            'class' => ['index'],
+            'locker' => ['index', 'create', 'store', 'edit', 'update', 'release'],
+            'product' => ['index', 'sell'],
+            'lead' => ['index', 'create', 'store', 'edit', 'update'],
+            'auth' => ['index', 'login', 'logout'],
+        ];
+        return isset($map[$controller]) && in_array($action, $map[$controller], true);
     }
     return false;
 }

@@ -56,21 +56,25 @@ const [stLabel, stTone] = statusMeta(m.status);
         ))}
       </ul>
     </section>
-    <section class="panel span-4">
+    <section class={`panel ${ctx.isAdmin ? 'span-4' : 'span-12'}`}>
       <header class="panel-head"><h2>Casillero</h2></header>
       {!profile.lockers.length && <p class="muted">Sin casillero.</p>}
       {profile.lockers.map((l: any) => <p><strong class="mono">{l.code}</strong> · hasta <span class="mono">{fmtDate(l.end_date)}</span></p>)}
     </section>
-    <section class="panel span-4">
-      <header class="panel-head"><h2>Rutinas</h2></header>
-      {!profile.routines.length && <p class="muted">Sin rutinas.</p>}
-      {profile.routines.map((r: any) => <p>{r.name} <span class={`badge badge-${statusMeta(r.status)[1]}`}><i></i>{statusMeta(r.status)[0]}</span></p>)}
-    </section>
-    <section class="panel span-4">
-      <header class="panel-head"><h2>Planes de alimentación</h2></header>
-      {!profile.diets.length && <p class="muted">Sin planes.</p>}
-      {profile.diets.map((d: any) => <p>{d.name} · <span class="mono">{d.daily_calories} kcal</span></p>)}
-    </section>
+    {ctx.isAdmin && (
+      <section class="panel span-4">
+        <header class="panel-head"><h2>Rutinas</h2></header>
+        {!profile.routines.length && <p class="muted">Sin rutinas.</p>}
+        {profile.routines.map((r: any) => <p>{r.name} <span class={`badge badge-${statusMeta(r.status)[1]}`}><i></i>{statusMeta(r.status)[0]}</span></p>)}
+      </section>
+    )}
+    {ctx.isAdmin && (
+      <section class="panel span-4">
+        <header class="panel-head"><h2>Planes de alimentación</h2></header>
+        {!profile.diets.length && <p class="muted">Sin planes.</p>}
+        {profile.diets.map((d: any) => <p>{d.name} · <span class="mono">{d.daily_calories} kcal</span></p>)}
+      </section>
+    )}
   </div>
 
   {ctx.canDelete && (
