@@ -89,3 +89,11 @@ html.theming::view-transition-new(root) { animation: reveal .6s cubic-bezier(.16
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
     .palette[open] { animation: none; }
 }
+
+/* Pie profesional con autoría */
+.footer-copy strong { color: var(--ink); }
+.sys-status { margin-top: 8px; font-size: 12px; }
+.sys-status summary { cursor: pointer; list-style: none; opacity: .65; }
+.sys-status summary::-webkit-details-marker { display: none; }
+.sys-status summary:hover { opacity: 1; }
+.sys-status .node-strip { margin-top: 10px; }

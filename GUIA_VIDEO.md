@@ -26,7 +26,7 @@ curl -sI http://localhost:8080/ | grep -iE "x-served-by|x-data-from"   # → nod
 docker compose exec servidor ls /var/www/html                  # el servidor no tiene vistas
 docker logs --tail 3 forja-servidor      # las peticiones llegan desde 192.168.50.10
 ```
-- **Dentro del panel**, el pie de página muestra: `NAVEGADOR → NODO CLIENTE (Astro) 192.168.50.10 → NODO SERVIDOR (PHP) 192.168.50.20`.
+- **Dentro del panel**, abre **Estado del sistema** al pie de la página. Muestra: `NAVEGADOR → NODO CLIENTE 192.168.50.10 → NODO SERVIDOR 192.168.50.20`.
 - Prueba de dependencia: `docker compose stop servidor` → recarga el navegador → **502: "El nodo SERVIDOR no responde"** (el cliente sigue encendido, pero no tiene datos). Luego `docker compose start servidor`.
 
 ## 2. Demo funcional (≈2 min) — los 6 módulos
@@ -49,7 +49,7 @@ Ve a GitHub → pestaña *Actions* → último run de **CI/CD Pipeline - DevSecO
 | Job / paso | Qué valida | Resultado |
 |---|---|---|
 | Sintaxis PHP (`php -l`) | Todos los .php | ✅ sin errores |
-| PHP_CodeSniffer PSR-12 | Estilo | ✅ sin errores de formato (solo quedan los avisos de *namespace* y *side-effects*, que vienen del diseño original con `require_once` y sin namespaces) |
+| PHP_CodeSniffer PSR-12 | Estilo | ⚠️ marca "1 error por clase": las clases no usan *namespace*, porque se mantuvo el diseño original con `require_once`. No bloquea el pipeline y no hay otros errores de formato |
 | PHPStan nivel 5 | Tipos, métodos y variables | ✅ **0 errores** |
 | Funciones peligrosas | `eval/exec/system/...` | ✅ ninguna llamada |
 | Prepared statements | Sin `->query(` | ✅ el 100 % de las consultas usa `prepare()` + `execute()` |

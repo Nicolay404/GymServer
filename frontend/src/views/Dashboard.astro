@@ -52,7 +52,10 @@ const nextClass = classes
   .filter((c: any) => c.start + 60 > minutesNow)
   .sort((a: any, b: any) => a.start - b.start)[0];
 const wait = nextClass ? nextClass.start - minutesNow : 0;
+const isRunningNow = Boolean(nextClass && wait <= 0);
 const waitLabel = wait <= 0 ? 'en curso' : wait >= 60 ? `en ${Math.floor(wait / 60)} h ${wait % 60} min` : `en ${wait} min`;
+const nowBadge = !nextClass ? 'Sala abierta' : isRunningNow ? 'En curso' : 'Próxima';
+const alertCount = expiring.length + denied.length + lowStock.length;
 
 // Ingresos acumulados de los últimos 30 días (curva)
 const series: number[] = (revenue ?? []).map(Number);
@@ -99,8 +102,9 @@ const ring = 2 * Math.PI * 40;
     </div>
   </section>
 
-  <div class="now-strip">
-    <span class="now-beat" aria-hidden="true"><i></i><i></i><i></i></span>
+  <div class={`now-strip${isRunningNow ? ' is-live' : ''}`}>
+    <span class={`now-beat${!nextClass ? ' is-idle' : ''}`} aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class={`now-tag mono${isRunningNow ? ' is-live' : ''}`}>{nowBadge}</span>
     {nextClass ? (
       <p><strong>{nextClass.name}</strong> {waitLabel} · {String(nextClass.schedule_time).slice(0, 5)} con {nextClass.instructor} · {nextClass.capacity} cupos</p>
     ) : (
@@ -141,6 +145,16 @@ const ring = 2 * Math.PI * 40;
       <span class="kpi-label">Por vencer en 7 días</span>
       <span class="kpi-value mono">{expiring.length}</span>
       <span class="kpi-delta">Ver miembros →</span>
+      <div class="exp-avatars" aria-hidden="true">
+        {expiring.length > 0 ? (
+          <>
+            {expiring.slice(0, 5).map((x: any) => <span class="exp-av" title={x.name}>{initials(x.name)}</span>)}
+            {expiring.length > 5 && <span class="exp-av is-more mono">+{expiring.length - 5}</span>}
+          </>
+        ) : (
+          <span class="exp-ok">Todo al día</span>
+        )}
+      </div>
     </a>
   </div>
 
@@ -148,7 +162,10 @@ const ring = 2 * Math.PI * 40;
     <section class="panel span-8 chart-card" data-draw>
       <header class="panel-head">
         <h2>Ingresos, últimos 30 días</h2>
-        <strong class="chart-total mono" data-money={total30}>{money(total30)}</strong>
+        <div class="chart-head-right">
+          <span class="chart-readout mono" data-chart-readout aria-live="polite"></span>
+          <strong class="chart-total mono" data-money={total30}>{money(total30)}</strong>
+        </div>
       </header>
       <svg class="area-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Ingresos acumulados: ${money(total30)}`}>
         <defs><linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f2541b" stop-opacity=".22"></stop><stop offset="1" stop-color="#f2541b" stop-opacity="0"></stop></linearGradient></defs>
@@ -156,23 +173,24 @@ const ring = 2 * Math.PI * 40;
         <path class="area" d={area}></path>
         <path class="line" d={line} pathLength="1"></path>
         {dots.map((d) => (
-          <line class="pay-dot" x1={px(d.i)} y1={py(acc[d.i])} x2={px(d.i) + 0.01} y2={py(acc[d.i])}><title>{fmtDate(d.date)}: {money(d.v)}</title></line>
+          <line class="pay-dot" x1={px(d.i)} y1={py(acc[d.i])} x2={px(d.i) + 0.01} y2={py(acc[d.i])} data-date={fmtDate(d.date)} data-val={money(d.v)}></line>
         ))}
       </svg>
-      <p class="chart-axis mono"><span>{fmtDate(addDays(todayIso, -29))}</span><span>Pasa el cursor por los puntos</span><span>Hoy</span></p>
+      <p class="chart-axis mono"><span>{fmtDate(addDays(todayIso, -29))}</span><span>{fmtDate(addDays(todayIso, -15))}</span><span>Hoy</span></p>
     </section>
 
     <section class="panel span-4 dial-card" data-draw>
       <header class="panel-head"><h2>{hourlyIsTypical ? 'Ritmo habitual' : 'Ritmo de hoy'}</h2></header>
-      <svg class="dial" viewBox="0 0 220 200" role="img" aria-label={`Hora con más accesos: ${peakLabel}`}>
+      <svg class="dial" viewBox="0 0 220 200" role="img" aria-label={`Hora con más accesos: ${peakLabel}`} data-dial data-peak-label={peakLabel}>
+        <circle class="dial-track" cx="110" cy="110" r="56"></circle>
         {dial.map((d, i) => (
           <g>
-            <line class={`spoke${d.isPeak ? ' is-peak' : ''}${d.isNow ? ' is-now' : ''}`} x1={d.x1} y1={d.y1} x2={d.x2} y2={d.y2} style={`--i:${i}`}><title>{d.h}:00, {d.c} accesos</title></line>
+            <line class={`spoke${d.isPeak ? ' is-peak' : ''}${d.isNow ? ' is-now' : ''}`} x1={d.x1} y1={d.y1} x2={d.x2} y2={d.y2} style={`--i:${i}`} data-hour={`${String(d.h).padStart(2, '0')}:00`} data-count={d.c}></line>
             {d.h % 4 === 2 && <text x={d.lx} y={d.ly}>{d.h}h</text>}
           </g>
         ))}
-        <text class="dial-big" x="110" y="112">{peakLabel}</text>
-        <text class="dial-small" x="110" y="132">hora pico</text>
+        <text class="dial-big" x="110" y="110" data-dial-big>{peakLabel}</text>
+        <text class="dial-small" x="110" y="130" data-dial-small>hora pico</text>
       </svg>
       {hourlyIsTypical && <p class="chart-empty-hint">Hoy sin ingresos aún: patrón de 30 días.</p>}
     </section>
@@ -218,8 +236,10 @@ const ring = 2 * Math.PI * 40;
       <div class="locker-map">
         {lockers.map((l: any) => <span class={`lk lk-${l.status}`} title={`${l.code} · ${statusMeta(l.status)[0]}`}>{l.code}</span>)}
       </div>
-      <p class="lk-legend"><i class="lk-occupied"></i>Ocupado <i class="lk-available"></i>Libre <i class="lk-maintenance"></i>Mantenimiento</p>
-      <a class="btn btn-secondary btn-sm" href={url('locker')}>Gestionar casilleros</a>
+      <div class="lk-foot">
+        <p class="lk-legend"><i class="lk-occupied"></i>Ocupado <i class="lk-available"></i>Libre <i class="lk-maintenance"></i>Mant.</p>
+        <a class="link" href={url('locker')}>Gestionar ↗</a>
+      </div>
     </section>
 
     <section class="panel span-4">
@@ -236,7 +256,12 @@ const ring = 2 * Math.PI * 40;
     </section>
 
     <section class="panel span-4 alerts-panel">
-      <header class="panel-head"><h2>Alertas operativas</h2></header>
+      <header class="panel-head">
+        <h2>Alertas operativas</h2>
+        <span class={`alert-count mono ${alertCount === 0 ? 'is-ok' : 'is-warn'}`}>
+          {alertCount === 0 ? 'Todo en orden' : `${alertCount} ${alertCount === 1 ? 'alerta' : 'alertas'}`}
+        </span>
+      </header>
       <div class="alert-cols">
         <div>
           <h3>Membresías por vencer</h3>

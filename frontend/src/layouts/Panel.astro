@@ -117,15 +117,20 @@ const today = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth()
   </main>
 
   <footer class="footer">
-    <div class="node-strip" aria-label="Nodos de la arquitectura">
-      <span class="node"><i class="dot dot-client"></i>NAVEGADOR <b class="mono">{ctx.browserIp || 'local'}</b></span>
-      <span class="node-arrow" aria-hidden="true">→ HTTP →</span>
-      <span class="node"><i class="dot dot-proxy"></i>NODO CLIENTE (Astro) <b class="mono">{ctx.clientNodeIp}</b></span>
-      <span class="node-arrow" aria-hidden="true">→ API →</span>
-      <span class="node"><i class="dot dot-server"></i>NODO SERVIDOR (PHP) <b class="mono">{ctx.serverIp}</b> · {ctx.serverHost}</span>
-    </div>
-    <p class="footer-copy">FORJA Centro de Entrenamiento · Arquitectura Cliente-Servidor · Astro + PHP + PostgreSQL ·
+    <p class="footer-copy">© {now.getFullYear()} FORJA Centro de Entrenamiento. Todos los derechos reservados.</p>
+    <p class="footer-copy">Diseñado y desarrollado por <strong>Diego Nicolay Jiménez</strong> ·
       <a href={url('privacy')}>Política de privacidad</a></p>
+    <!-- Diagnóstico de nodos: oculto hasta que se abre -->
+    <details class="sys-status">
+      <summary>Estado del sistema</summary>
+      <div class="node-strip" aria-label="Nodos de la arquitectura">
+        <span class="node"><i class="dot dot-client"></i>NAVEGADOR <b class="mono">{ctx.browserIp || 'local'}</b></span>
+        <span class="node-arrow" aria-hidden="true">→</span>
+        <span class="node"><i class="dot dot-proxy"></i>NODO CLIENTE <b class="mono">{ctx.clientNodeIp}</b></span>
+        <span class="node-arrow" aria-hidden="true">→</span>
+        <span class="node"><i class="dot dot-server"></i>NODO SERVIDOR <b class="mono">{ctx.serverIp}</b></span>
+      </div>
+    </details>
   </footer>
 </div>
 <script is:inline src={asset('/assets/js/main.js')}></script>
