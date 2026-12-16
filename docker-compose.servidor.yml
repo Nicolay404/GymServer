@@ -1,0 +1,58 @@
+# NODO SERVIDOR (computadora 2): API PHP + PostgreSQL.
+#
+#   .env necesario: DB_PASS, ADMIN_*, RECEP_*, API_KEY y SERVER_IP (IP de ESTA computadora)
+#   Uso:  docker compose -f docker-compose.servidor.yml up -d --build
+#
+# Solo publica la API (8081). La base de datos no es accesible desde la red.
+
+# Mismo nombre de proyecto que docker-compose.yml para conservar los datos
+name: forja
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: forja-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-gimnasio_db}
+      POSTGRES_USER: ${DB_USER:-gym_app}
+      POSTGRES_PASSWORD: ${DB_PASS:?Defina DB_PASS en el archivo .env}
+      TZ: America/Guayaquil
+      PGTZ: America/Guayaquil
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  servidor:
+    build:
+      context: .
+      dockerfile: docker/servidor/Dockerfile
+    container_name: forja-servidor
+    hostname: nodo-servidor
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-gimnasio_db}
+      DB_USER: ${DB_USER:-gym_app}
+      DB_PASS: ${DB_PASS}
+      ADMIN_USER: ${ADMIN_USER:-}
+      ADMIN_PASS: ${ADMIN_PASS:-}
+      RECEP_USER: ${RECEP_USER:-}
+      RECEP_PASS: ${RECEP_PASS:-}
+      API_KEY: ${API_KEY:?Defina API_KEY en el archivo .env}
+      NODE_IP: ${SERVER_IP:?Defina SERVER_IP en el archivo .env}
+      TZ: America/Guayaquil
+    ports:
+      - "8081:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:

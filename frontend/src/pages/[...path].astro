@@ -37,6 +37,8 @@ const api = process.env.API_URL ?? 'http://192.168.50.20';
 const headers: Record<string, string> = { 'x-forwarded-for': Astro.clientAddress };
 // Clave compartida: el SERVIDOR público solo acepta peticiones de este nodo
 if (process.env.API_KEY) headers['x-api-key'] = process.env.API_KEY;
+// IP de la computadora CLIENTE (despliegue en 2 PCs), para el diagnóstico del panel
+if (process.env.NODE_IP) headers['x-node-ip'] = process.env.NODE_IP;
 for (const name of ['cookie', 'content-type', 'user-agent']) {
   const value = request.headers.get(name);
   if (value) headers[name] = value;

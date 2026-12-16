@@ -1,0 +1,22 @@
+# NODO CLIENTE (computadora 1): interfaz Astro.
+#
+#   .env necesario: SERVER_IP (IP del servidor), CLIENT_IP (IP de ESTA computadora)
+#                   y API_KEY (la misma del servidor)
+#   Uso:  docker compose -f docker-compose.cliente.yml up -d --build  ->  http://localhost:8080
+
+name: forja-nodo-cliente
+
+services:
+  cliente:
+    build:
+      context: ./frontend
+    container_name: forja-cliente
+    hostname: nodo-cliente
+    restart: unless-stopped
+    environment:
+      API_URL: http://${SERVER_IP:?Defina SERVER_IP en el archivo .env}:8081
+      API_KEY: ${API_KEY:?Defina API_KEY en el archivo .env}
+      NODE_IP: ${CLIENT_IP:?Defina CLIENT_IP en el archivo .env}
+      TZ: America/Guayaquil
+    ports:
+      - "8080:4321"

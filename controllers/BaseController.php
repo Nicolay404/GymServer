@@ -69,9 +69,10 @@ abstract class BaseController
             'controller' => $controller,
             'highlight' => (int) ($_GET['hl'] ?? 0),
             // Evidencia de los nodos para el pie del panel
-            'serverIp' => $_SERVER['SERVER_ADDR'] ?? 'desconocida',
+            // NODE_IP / x-node-ip: IP real de cada PC (Docker solo ve sus IPs internas)
+            'serverIp' => getenv('NODE_IP') ?: ($_SERVER['SERVER_ADDR'] ?? 'desconocida'),
             'serverHost' => gethostname() ?: '',
-            'clientNodeIp' => $_SERVER['REMOTE_ADDR'] ?? 'desconocida',
+            'clientNodeIp' => $_SERVER['HTTP_X_NODE_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? 'desconocida',
             'browserIp' => $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '',
         ];
     }

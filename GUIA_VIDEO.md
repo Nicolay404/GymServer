@@ -12,6 +12,8 @@ Antes de grabar, no muestres el archivo `.env` en pantalla.
 > (OJO: borra la base de datos de Docker y la vuelve a crear desde `database/schema.sql`).
 
 ## 1. Arquitectura y nodos (≈1 min)
+> Si graba con 2 computadoras físicas, siga `DESPLIEGUE_DOS_NODOS.md` (cambian las IPs y los comandos de abajo).
+
 | Nodo | Contenedor | IP | Rol |
 |---|---|---|---|
 | CLIENTE | `forja-cliente` (Astro) | **192.168.50.10** | Toda la interfaz: pide los datos al servidor y dibuja las pantallas. Es el único con puerto publicado (8080). |
