@@ -1,0 +1,541 @@
+{
+  "member": {
+    "required": [
+      "name",
+      "email",
+      "registration_date",
+      "status",
+      "privacy_consent"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Nombre completo",
+        "maxLength": 100
+      },
+      "email": {
+        "type": "string",
+        "title": "Email",
+        "format": "email",
+        "maxLength": 100
+      },
+      "phone": {
+        "type": "string",
+        "title": "Teléfono",
+        "maxLength": 20,
+        "pattern": "^[0-9+\\- ]{7,20}$"
+      },
+      "registration_date": {
+        "type": "string",
+        "title": "Fecha de inscripción",
+        "format": "date"
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "active",
+          "inactive",
+          "suspended"
+        ]
+      },
+      "privacy_consent": {
+        "type": "boolean",
+        "title": "Acepto la Política de Privacidad y el tratamiento de mis datos personales para la gestión de mi membresía."
+      }
+    }
+  },
+  "class": {
+    "required": [
+      "name",
+      "instructor",
+      "schedule_time",
+      "schedule_days",
+      "capacity"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Nombre",
+        "maxLength": 100
+      },
+      "instructor": {
+        "type": "string",
+        "title": "Instructor",
+        "maxLength": 100
+      },
+      "schedule_time": {
+        "type": "string",
+        "title": "Hora"
+      },
+      "schedule_days": {
+        "type": "string",
+        "title": "Días",
+        "maxLength": 50
+      },
+      "capacity": {
+        "type": "number",
+        "title": "Capacidad",
+        "minimum": 1,
+        "maximum": 200
+      },
+      "description": {
+        "type": "string",
+        "title": "Descripción"
+      }
+    }
+  },
+  "payment": {
+    "required": [
+      "member_id",
+      "membership_type_id",
+      "amount",
+      "payment_date",
+      "payment_method"
+    ],
+    "properties": {
+      "member_id": {
+        "type": "string",
+        "title": "Miembro"
+      },
+      "membership_type_id": {
+        "type": "string",
+        "title": "Plan"
+      },
+      "amount": {
+        "type": "number",
+        "title": "Monto (USD)",
+        "minimum": 0
+      },
+      "payment_date": {
+        "type": "string",
+        "title": "Fecha de pago",
+        "format": "date"
+      },
+      "payment_method": {
+        "type": "string",
+        "title": "Método",
+        "enum": [
+          "cash",
+          "card",
+          "transfer"
+        ]
+      },
+      "notes": {
+        "type": "string",
+        "title": "Notas",
+        "maxLength": 500
+      }
+    }
+  },
+  "instructor": {
+    "required": [
+      "name",
+      "email",
+      "hire_date",
+      "status"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Nombre",
+        "maxLength": 100
+      },
+      "email": {
+        "type": "string",
+        "title": "Email",
+        "format": "email",
+        "maxLength": 100
+      },
+      "phone": {
+        "type": "string",
+        "title": "Teléfono",
+        "maxLength": 20,
+        "pattern": "^[0-9+\\- ]{7,20}$"
+      },
+      "specialization": {
+        "type": "string",
+        "title": "Especialización",
+        "maxLength": 100
+      },
+      "hire_date": {
+        "type": "string",
+        "title": "Fecha de contratación",
+        "format": "date"
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "active",
+          "inactive"
+        ]
+      }
+    }
+  },
+  "lead": {
+    "required": [
+      "name",
+      "email",
+      "interest",
+      "status",
+      "consent"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Nombre",
+        "maxLength": 100
+      },
+      "email": {
+        "type": "string",
+        "title": "Email",
+        "format": "email",
+        "maxLength": 100
+      },
+      "phone": {
+        "type": "string",
+        "title": "Teléfono",
+        "maxLength": 20,
+        "pattern": "^[0-9+\\- ]{7,20}$"
+      },
+      "interest": {
+        "type": "string",
+        "title": "Interés",
+        "enum": [
+          "general",
+          "strength",
+          "weight_loss",
+          "classes",
+          "nutrition"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "new",
+          "contacted",
+          "converted",
+          "discarded"
+        ]
+      },
+      "consent": {
+        "type": "boolean",
+        "title": "La persona aceptó la política de privacidad para ser contactada."
+      }
+    }
+  },
+  "service": {
+    "required": [
+      "name",
+      "category",
+      "price",
+      "duration_minutes",
+      "status"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Servicio",
+        "maxLength": 100
+      },
+      "category": {
+        "type": "string",
+        "title": "Categoría",
+        "enum": [
+          "training",
+          "nutrition",
+          "wellness",
+          "other"
+        ]
+      },
+      "price": {
+        "type": "number",
+        "title": "Precio (USD)",
+        "minimum": 0
+      },
+      "duration_minutes": {
+        "type": "number",
+        "title": "Duración (min)",
+        "minimum": 5,
+        "maximum": 480
+      },
+      "instructor_id": {
+        "type": "string",
+        "title": "Responsable"
+      },
+      "description": {
+        "type": "string",
+        "title": "Descripción",
+        "maxLength": 500
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "active",
+          "inactive"
+        ]
+      }
+    }
+  },
+  "locker": {
+    "required": [
+      "code",
+      "location",
+      "status",
+      "monthly_fee"
+    ],
+    "properties": {
+      "code": {
+        "type": "string",
+        "title": "Código",
+        "maxLength": 10
+      },
+      "location": {
+        "type": "string",
+        "title": "Vestidor",
+        "enum": [
+          "men",
+          "women",
+          "general"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "available",
+          "occupied",
+          "maintenance"
+        ]
+      },
+      "member_id": {
+        "type": "string",
+        "title": "Asignado a"
+      },
+      "monthly_fee": {
+        "type": "number",
+        "title": "Tarifa mensual",
+        "minimum": 0
+      },
+      "start_date": {
+        "type": "string",
+        "title": "Desde",
+        "format": "date"
+      },
+      "end_date": {
+        "type": "string",
+        "title": "Hasta",
+        "format": "date"
+      }
+    }
+  },
+  "routine": {
+    "required": [
+      "name",
+      "member_id",
+      "goal",
+      "level",
+      "start_date",
+      "status"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Nombre de la rutina",
+        "maxLength": 100
+      },
+      "member_id": {
+        "type": "string",
+        "title": "Miembro"
+      },
+      "instructor_id": {
+        "type": "string",
+        "title": "Instructor"
+      },
+      "goal": {
+        "type": "string",
+        "title": "Objetivo",
+        "enum": [
+          "hypertrophy",
+          "strength",
+          "weight_loss",
+          "endurance",
+          "general"
+        ]
+      },
+      "level": {
+        "type": "string",
+        "title": "Nivel",
+        "enum": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ]
+      },
+      "start_date": {
+        "type": "string",
+        "title": "Inicio",
+        "format": "date"
+      },
+      "end_date": {
+        "type": "string",
+        "title": "Fin",
+        "format": "date"
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "active",
+          "completed",
+          "cancelled"
+        ]
+      }
+    }
+  },
+  "diet": {
+    "required": [
+      "name",
+      "member_id",
+      "goal",
+      "daily_calories",
+      "week_start",
+      "status",
+      "health_consent"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Nombre del plan",
+        "maxLength": 100
+      },
+      "member_id": {
+        "type": "string",
+        "title": "Miembro"
+      },
+      "instructor_id": {
+        "type": "string",
+        "title": "Nutricionista / instructor"
+      },
+      "goal": {
+        "type": "string",
+        "title": "Objetivo",
+        "enum": [
+          "weight_loss",
+          "muscle_gain",
+          "maintenance"
+        ]
+      },
+      "daily_calories": {
+        "type": "number",
+        "title": "Calorías diarias objetivo",
+        "minimum": 1000,
+        "maximum": 6000
+      },
+      "week_start": {
+        "type": "string",
+        "title": "Semana que inicia (lunes)",
+        "format": "date"
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "active",
+          "inactive"
+        ]
+      },
+      "health_consent": {
+        "type": "boolean",
+        "title": "El miembro autoriza expresamente el tratamiento de sus datos de salud y alimentación para elaborar su plan nutricional."
+      }
+    }
+  },
+  "access": {
+    "required": [
+      "member_id"
+    ],
+    "properties": {
+      "member_id": {
+        "type": "string",
+        "title": "Miembro"
+      }
+    }
+  },
+  "product": {
+    "required": [
+      "sku",
+      "name",
+      "category",
+      "price",
+      "stock",
+      "min_stock",
+      "status"
+    ],
+    "properties": {
+      "sku": {
+        "type": "string",
+        "title": "SKU",
+        "maxLength": 30
+      },
+      "name": {
+        "type": "string",
+        "title": "Producto",
+        "maxLength": 100
+      },
+      "category": {
+        "type": "string",
+        "title": "Categoría",
+        "enum": [
+          "supplement",
+          "beverage",
+          "accessory",
+          "apparel"
+        ]
+      },
+      "brand": {
+        "type": "string",
+        "title": "Marca",
+        "maxLength": 50
+      },
+      "price": {
+        "type": "number",
+        "title": "Precio venta",
+        "minimum": 0
+      },
+      "cost": {
+        "type": "number",
+        "title": "Costo",
+        "minimum": 0
+      },
+      "stock": {
+        "type": "number",
+        "title": "Stock",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "min_stock": {
+        "type": "number",
+        "title": "Stock mínimo",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "expiration_date": {
+        "type": "string",
+        "title": "Vence",
+        "format": "date"
+      },
+      "status": {
+        "type": "string",
+        "title": "Estado",
+        "enum": [
+          "active",
+          "inactive"
+        ]
+      }
+    }
+  }
+}

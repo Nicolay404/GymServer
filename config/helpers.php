@@ -28,7 +28,7 @@ function public_routes(): array
 
 function current_role(): string
 {
-    return (string) ($_SESSION['user']['role'] ?? '');
+    return (string) ($GLOBALS['estado']['user']['role'] ?? '');
 }
 
 function can_access(string $controller, string $action = 'index'): bool
@@ -84,10 +84,10 @@ function url(string $controller, string $action = 'index', array $params = []): 
  */
 function csrf_token(): string
 {
-    if (empty($_SESSION['csrf'])) {
-        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    if (empty($GLOBALS['estado']['csrf'])) {
+        $GLOBALS['estado']['csrf'] = bin2hex(random_bytes(32));
     }
-    return $_SESSION['csrf'];
+    return $GLOBALS['estado']['csrf'];
 }
 
 /**
@@ -104,7 +104,7 @@ function csrf_field(): string
 function csrf_valid(): bool
 {
     $sent = $_POST['csrf'] ?? '';
-    return is_string($sent) && !empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $sent);
+    return is_string($sent) && !empty($GLOBALS['estado']['csrf']) && hash_equals($GLOBALS['estado']['csrf'], $sent);
 }
 
 /**
@@ -112,7 +112,7 @@ function csrf_valid(): bool
  */
 function flash(string $type, string $message): void
 {
-    $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+    $GLOBALS['estado']['flash'] = ['type' => $type, 'message' => $message];
 }
 
 /**
@@ -122,8 +122,8 @@ function flash(string $type, string $message): void
  */
 function consume_flash(): ?array
 {
-    $flash = $_SESSION['flash'] ?? null;
-    unset($_SESSION['flash']);
+    $flash = $GLOBALS['estado']['flash'] ?? null;
+    unset($GLOBALS['estado']['flash']);
     return $flash;
 }
 
@@ -201,7 +201,9 @@ function audit(string $action, string $entity, ?int $entityId = null): void
             'a' => $action,
             'e' => $entity,
             'id' => $entityId,
-            'ip' => $_SERVER['REMOTE_ADDR'] ?? 'cli',
+            // Docker oculta la IP de origen: se usa la que informa el nodo CLIENTE si es válida
+            'ip' => filter_var($_SERVER['HTTP_X_NODE_IP'] ?? '', FILTER_VALIDATE_IP)
+                ?: ($_SERVER['REMOTE_ADDR'] ?? 'cli'),
         ]);
     } catch (Throwable $t) {
         error_log('audit error: ' . $t->getMessage());

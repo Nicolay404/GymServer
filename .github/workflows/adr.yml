@@ -1,0 +1,96 @@
+name: Confirmación de ADRs Cliente-Servidor
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  contrato:
+    name: CS-002 Contrato OpenAPI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar el contrato (Spectral)
+        run: npx -y @stoplight/spectral-cli lint docs/openapi.json --fail-severity=error
+      - name: Detectar cambios incompatibles (oasdiff)
+        run: |
+          base=$([ "${{ github.event_name }}" = "pull_request" ] && echo "origin/${{ github.base_ref }}" || echo "HEAD~1")
+          if git show "$base:docs/openapi.json" > base.json 2>/dev/null; then
+            go run github.com/oasdiff/oasdiff@latest breaking base.json docs/openapi.json --fail-on ERR
+          else
+            echo "Primera versión del contrato: no hay base para comparar."
+          fi
+
+  sin-sesiones:
+    name: CS-004 Prohibido el estado de sesión en el servidor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if grep -rnE "session_[a-z_]+\(|\\\$_SESSION" config controllers models public; then
+            echo "El servidor no puede guardar sesiones (ADR CS-004)"
+            exit 1
+          fi
+
+  dos-nodos:
+    name: CS-001..005 Pruebas con los dos nodos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Configuración efímera
+        run: |
+          secreto() { openssl rand -hex 16; }
+          {
+            echo "DB_PASS=$(secreto)"
+            echo "API_KEY=$(secreto)"
+            echo "SERVER_IP=127.0.0.1"
+            echo "ADMIN_USER=admin_ci"
+            echo "ADMIN_PASS=$(secreto)"
+          } > .env
+          bash tools/generar_certificados.sh servidor 127.0.0.1
+          bash tools/generar_certificados.sh cliente 127.0.0.1
+          pip install jsonschema
+      - name: Levantar el nodo servidor
+        run: docker compose -f docker-compose.servidor.yml up -d --build --wait
+      - name: El contrato coincide con la validación del servidor (CS-005)
+        run: |
+          sleep 5
+          docker exec -i forja-servidor php < tools/generar_openapi.php > generado.json
+          diff <(tr -d '\r' < docs/openapi.json) <(tr -d '\r' < generado.json)
+          node frontend/scripts/esquemas.mjs
+          git diff --exit-code --ignore-space-at-eol frontend/src/lib/esquemas.json
+      - name: Levantar el nodo cliente
+        run: |
+          set -a; . ./.env; set +a
+          cd frontend
+          npm ci --no-fund
+          npm run build
+          HOST=127.0.0.1 PORT=8080 API_URL=https://localhost:8081 NODE_EXTRA_CA_CERTS="$PWD/../certs/ca.pem" \
+          SERVER_CERT_PATH=../certs/cliente.pem SERVER_KEY_PATH=../certs/cliente.key nohup node dist/server/entry.mjs > ../cliente.log 2>&1 &
+          sleep 5
+      - name: Tokens (CS-004)
+        run: python3 tests/tokens.py https://localhost:8081
+      - name: API, datos hostiles, SSE y reinicio (CS-002, CS-004, CS-005)
+        run: python3 tests/api.py https://localhost:8081 --replica --reiniciar
+      - name: Cliente sin JavaScript, 422 y SSE (CS-001, CS-002, CS-005)
+        run: python3 tests/cliente.py https://localhost:8080
+      - name: Venta concurrente (CS-005)
+        run: bash tests/venta_concurrente.sh
+      - name: Presupuestos de rendimiento (CS-001)
+        run: npx -y @lhci/cli@0.15 autorun
+      - name: INP con interacciones reales (CS-001)
+        run: |
+          mkdir inp && cd inp
+          npm i --no-fund puppeteer-core
+          node ../tests/inp.mjs

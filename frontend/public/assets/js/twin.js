@@ -129,7 +129,18 @@
             })
             .catch(function () { offline('Sin conexión con el servidor'); });
     };
-    window.setInterval(poll, 4000);
+    // El SERVIDOR avisa los cambios por SSE; si no hay EventSource se consulta cada 4 s
+    if (window.EventSource) {
+        var events = new EventSource('/eventos/casilleros');
+        events.addEventListener('casilleros', poll);
+        events.onerror = function () {
+            if (events.readyState === EventSource.CLOSED) {
+                window.setInterval(poll, 4000);
+            }
+        };
+    } else {
+        window.setInterval(poll, 4000);
+    }
 
     // La sala se inclina siguiendo el cursor
     var stage = twin.querySelector('[data-twin-stage]');

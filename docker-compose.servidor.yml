@@ -49,7 +49,12 @@ services:
       NODE_IP: ${SERVER_IP:?Defina SERVER_IP en el archivo .env}
       TZ: America/Guayaquil
     ports:
-      - "8081:80"
+      - "8081:443"
+    volumes:
+      # Certificado para HTTPS entre nodos (tools/generar_certificados.sh)
+      - ./certs:/etc/forja/tls:ro
+      # El log de acceso muestra la IP de la computadora cliente
+      - ./docker/servidor/log-nodos.conf:/etc/apache2/conf-enabled/zz-log-nodos.conf:ro
     depends_on:
       db:
         condition: service_healthy

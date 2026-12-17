@@ -63,9 +63,7 @@ const trialAction = `${url('home', 'trial')}#unete`;
   <title>FORJA · Centro de Entrenamiento</title>
   <meta name="description" content="FORJA, centro de entrenamiento de alto rendimiento. Fuerza medida en kilos, clases con cupo cerrado y nutrición real. Tu primera clase es gratis.">
   <link rel="icon" type="image/svg+xml" href={asset('/assets/img/isotipo-forja.svg')}>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href={asset('/assets/css/fonts.css')}>
   <link rel="stylesheet" href={asset('/assets/css/site.css')}>
   <link rel="stylesheet" href={asset('/assets/css/site-fx.css')}>
 </head>
@@ -129,7 +127,7 @@ const trialAction = `${url('home', 'trial')}#unete`;
 
         <aside class="hero-glass-card appear appear--side" style="--d:.56s" data-px="18">
           <p class="gc-status"><i class="pulse-dot" aria-hidden="true"></i> Cupos abiertos hoy</p>
-          <div class="gc-thumb">{studioSrc && <img src={studioSrc} alt="Estudio FORJA">}</div>
+          <div class="gc-thumb"><img src={asset('/assets/img/studio-forge-thumb.jpg')} alt="Estudio FORJA" width="640" height="400" fetchpriority="high"></div>
           <div class="gc-info">
             <strong>Primera sesión sin costo</strong>
             <small class="mono">{peak > 0 ? `Pico hoy: ${peakHours} (${peak} pers.)` : 'Sala despejada ahora'}</small>
@@ -597,5 +595,6 @@ const trialAction = `${url('home', 'trial')}#unete`;
 
 <script is:inline src={asset('/assets/js/site.js')}></script>
 <script is:inline src={asset('/assets/js/site-fx.js')}></script>
+<script is:inline src={asset('/assets/js/rum.js')}></script>
 </body>
 </html>

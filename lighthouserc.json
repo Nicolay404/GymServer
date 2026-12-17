@@ -1,0 +1,18 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["https://localhost:8080/", "https://localhost:8080/index.php?controller=auth"],
+      "numberOfRuns": 1,
+      "settings": { "preset": "desktop", "chromeFlags": "--headless=new --no-sandbox --ignore-certificate-errors" }
+    },
+    "assert": {
+      "assertions": {
+        "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "total-blocking-time": ["error", { "maxNumericValue": 200 }],
+        "resource-summary:script:size": ["error", { "maxNumericValue": 174080 }]
+      }
+    },
+    "upload": { "target": "filesystem", "outputDir": ".lighthouseci/informe" }
+  }
+}

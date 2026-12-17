@@ -2,7 +2,7 @@
 
 ```
 PC CLIENTE                         PC SERVIDOR
-Navegador → Astro :8080  ── HTTP ──> PHP :8081 → PostgreSQL (no se expone)
+Navegador → Astro :8080  ── HTTPS ─> PHP :8081 → PostgreSQL (no se expone)
 ```
 
 ## Requisitos (las dos PCs)
@@ -17,7 +17,11 @@ Navegador → Astro :8080  ── HTTP ──> PHP :8081 → PostgreSQL (no se e
    ```powershell
    New-NetFirewallRule -DisplayName "FORJA servidor" -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow
    ```
-3. Levantar:
+3. Crear los certificados HTTPS (en Git Bash; repetir si cambia la IP) y enviar a la PC cliente **solo** `certs/ca.pem`:
+   ```bash
+   bash tools/generar_certificados.sh servidor IP_de_esta_PC
+   ```
+4. Levantar:
    ```powershell
    docker compose down        # solo si estaba el modo de una PC; no borra datos
    docker compose -f docker-compose.servidor.yml up -d --build
@@ -31,7 +35,11 @@ Navegador → Astro :8080  ── HTTP ──> PHP :8081 → PostgreSQL (no se e
    API_KEY=la_misma_del_servidor
    ```
 2. Comprobar la conexión: `Test-NetConnection IP_del_servidor -Port 8081` debe dar `TcpTestSucceeded : True`.
-3. Levantar y abrir http://localhost:8080:
+3. Guardar el `ca.pem` recibido en la carpeta `certs/` y crear el certificado de este nodo (en Git Bash):
+   ```bash
+   bash tools/generar_certificados.sh cliente IP_de_esta_PC
+   ```
+4. Levantar y abrir https://localhost:8080 (el navegador avisa porque el certificado es propio: *Avanzado → Continuar*):
    ```powershell
    docker compose -f docker-compose.cliente.yml up -d --build
    ```

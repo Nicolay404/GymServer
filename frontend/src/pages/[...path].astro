@@ -14,6 +14,7 @@ import MemberShow from '../views/MemberShow.astro';
 import RoutineShow from '../views/RoutineShow.astro';
 import DietShow from '../views/DietShow.astro';
 import Privacy from '../views/Privacy.astro';
+import { rutaApi } from '../lib/rutas';
 
 const views: Record<string, any> = {
   'site/home': Home,
@@ -35,6 +36,9 @@ if (requested.pathname !== '/' && requested.pathname !== '/index.php') {
 
 const api = process.env.API_URL ?? 'http://192.168.50.20';
 const headers: Record<string, string> = { 'x-forwarded-for': Astro.clientAddress };
+// Traza W3C de extremo a extremo (ADR CS-002)
+const hex = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
+headers.traceparent = `00-${hex(16)}-${hex(8)}-01`;
 // Clave compartida: el SERVIDOR público solo acepta peticiones de este nodo
 if (process.env.API_KEY) headers['x-api-key'] = process.env.API_KEY;
 // IP de la computadora CLIENTE (despliegue en 2 PCs), para el diagnóstico del panel
@@ -43,13 +47,22 @@ for (const name of ['cookie', 'content-type', 'user-agent']) {
   const value = request.headers.get(name);
   if (value) headers[name] = value;
 }
+headers.accept = 'application/vnd.forja.vista+json';
+
+// La URL del navegador se traduce a un recurso y un verbo de la API REST del SERVIDOR
+const body = request.method === 'POST' ? await request.arrayBuffer() : undefined;
+const form = new URLSearchParams(body ? new TextDecoder().decode(body) : '');
+const ruta = rutaApi(request.method, requested.searchParams, form);
+if (!ruta) {
+  return new Response('Recurso no encontrado', { status: 404 });
+}
 
 let upstream: Response;
 try {
-  upstream = await fetch(`${api}/index.php${requested.search}`, {
-    method: request.method === 'HEAD' ? 'GET' : request.method,
+  upstream = await fetch(`${api}/index.php/api/v1/${ruta.path}`, {
+    method: ruta.method,
     headers,
-    body: request.method === 'POST' ? await request.arrayBuffer() : undefined,
+    body,
     redirect: 'manual',
     signal: AbortSignal.timeout(Number(process.env.API_TIMEOUT_MS ?? 10000)),
   });
@@ -65,7 +78,19 @@ try {
 
 const cookies = upstream.headers.getSetCookie();
 
-// Redirecciones, descargas y errores del SERVIDOR pasan tal cual al navegador
+// Errores del SERVIDOR en formato Problem Details (RFC 9457)
+if (upstream.headers.get('content-type')?.startsWith('application/problem+json')) {
+  const problem = await upstream.json();
+  const safe = (text: unknown) => String(text ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  return new Response(
+    `<!doctype html><html lang="es"><meta charset="utf-8"><title>${safe(problem.title)}</title>`
+      + `<body style="font:18px system-ui;padding:12vh 8vw"><h1>${upstream.status} · ${safe(problem.title)}</h1>`
+      + `<p>${safe(problem.detail)}</p><p><a href="/">Volver al inicio</a></p></body></html>`,
+    { status: upstream.status, headers: { 'content-type': 'text/html; charset=utf-8' } },
+  );
+}
+
+// Redirecciones y descargas del SERVIDOR pasan tal cual al navegador
 if (!upstream.headers.has('x-forja-view')) {
   const passed = new Headers();
   for (const name of ['content-type', 'location', 'content-disposition']) {
@@ -82,6 +107,8 @@ if (!View) {
   return new Response('Vista no disponible', { status: 500 });
 }
 
+// El código del SERVIDOR (p. ej. 422) llega al navegador
+Astro.response.status = upstream.status;
 const out = Astro.response.headers;
 cookies.forEach((c) => out.append('set-cookie', c));
 out.set('X-Served-By', 'nodo-cliente');

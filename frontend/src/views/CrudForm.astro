@@ -2,12 +2,15 @@
 import Panel from '../layouts/Panel.astro';
 import Csrf from '../components/Csrf.astro';
 import { url } from '../lib/h';
+import esquemas from '../lib/esquemas.json';
 
 const { data, ctx } = Astro.props;
 const { meta, fields, id } = data;
 const values = data.values ?? {};
 const errors = data.errors ?? {};
 const key = meta.key;
+// Restricciones generadas desde docs/openapi.json (ADR CS-005)
+const esquema: any = (esquemas as any)[key] ?? { properties: {}, required: [] };
 const isEdit = id !== null;
 const heading = isEdit ? `Editar ${meta.singular.toLowerCase()}` : (meta.createLabel ?? `Nuevo ${meta.singular.toLowerCase()}`);
 const hasErrors = Object.keys(errors).length > 0;
@@ -22,7 +25,7 @@ const htmlTypes: Record<string, string> = { money: 'number', number: 'number', d
     <a href={url(key)} class="btn btn-secondary">← Volver al listado</a>
   </section>
 
-  <form method="POST" action={url(key, isEdit ? 'update' : 'store')} class="form card" novalidate>
+  <form method="POST" action={url(key, isEdit ? 'update' : 'store')} class="form card">
     <Csrf token={ctx.csrf} />
     {isEdit && <input type="hidden" name="id" value={id}>}
 
@@ -48,29 +51,32 @@ const htmlTypes: Record<string, string> = { money: 'number', number: 'number', d
         if (type === 'time') val = val.slice(0, 5);
         const err = errors[name];
         const wide = type === 'textarea' || type === 'checkbox';
+        const rule = esquema.properties[name] ?? {};
+        const required = (esquema.required ?? []).includes(name);
         const describedBy = [err ? `err-${name}` : '', f.help ? `help-${name}` : ''].filter(Boolean).join(' ') || undefined;
         return (
           <div class={`form-group${wide ? ' span-2' : ''}${err ? ' has-error' : ''}`}>
             {type === 'checkbox' ? (
               <label class="check">
-                <input type="checkbox" id={name} name={name} value="1" checked={['1', 't', 'true'].includes(val)} aria-describedby={describedBy}>
+                <input type="checkbox" id={name} name={name} value="1" required={required} checked={['1', 't', 'true'].includes(val)} aria-describedby={describedBy}>
                 <span>{f.label}{f.required && ' *'} {f.link && <a href={f.link} target="_blank" rel="noopener">Leer política</a>}</span>
               </label>
             ) : (
               <>
                 <label for={name}>{f.label}{f.required && <span class="req"> *</span>}</label>
                 {type === 'select' ? (
-                  <select id={name} name={name} required={!!f.required} aria-describedby={describedBy}>
+                  <select id={name} name={name} required={required} aria-describedby={describedBy}>
                     <option value="">— Seleccione —</option>
                     {(f.options ?? []).map(([optValue, optLabel]: [string, string]) => (
                       <option value={optValue} data-price={f.option_data?.[optValue]} selected={val === optValue}>{optLabel}</option>
                     ))}
                   </select>
                 ) : type === 'textarea' ? (
-                  <textarea id={name} name={name} rows="3" maxlength={f.maxlength}>{val}</textarea>
+                  <textarea id={name} name={name} rows="3" required={required} maxlength={rule.maxLength}>{val}</textarea>
                 ) : (
-                  <input type={htmlTypes[type] ?? 'text'} id={name} name={name} value={val} required={!!f.required}
-                    min={f.min} max={f.max} maxlength={f.maxlength}
+                  <input type={htmlTypes[type] ?? 'text'} id={name} name={name} value={val} required={required}
+                    min={rule.minimum} max={rule.maximum} maxlength={rule.maxLength}
+                    pattern={rule.pattern?.replace(/^\^|\$$/g, '')}
                     step={type === 'money' ? '0.01' : undefined} inputmode={type === 'money' ? 'decimal' : undefined}
                     aria-describedby={describedBy}>
                 )}

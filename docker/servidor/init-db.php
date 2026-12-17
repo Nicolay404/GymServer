@@ -15,6 +15,7 @@ $db = Database::getInstance()->getConnection();
 $check = $db->prepare("SELECT to_regclass('public.members') IS NOT NULL");
 $check->execute();
 if ($check->fetchColumn()) {
+    $db->exec((string) file_get_contents('/opt/forja/refresh_tokens.sql'));
     echo "Base de datos ya inicializada.\n";
     exit(0);
 }

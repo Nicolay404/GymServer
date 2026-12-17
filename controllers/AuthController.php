@@ -16,7 +16,7 @@ class AuthController extends BaseController
     /** GET: formulario de inicio de sesión. */
     public function index(): void
     {
-        if (!empty($_SESSION['user'])) {
+        if (!empty($GLOBALS['estado']['user'])) {
             $this->redirect('dashboard');
             return;
         }
@@ -29,7 +29,7 @@ class AuthController extends BaseController
         $username = trim((string) ($_POST['username'] ?? ''));
         $plain = (string) ($_POST['password'] ?? '');
 
-        $lockedUntil = (int) ($_SESSION['login_locked_until'] ?? 0);
+        $lockedUntil = (int) ($GLOBALS['estado']['login_locked_until'] ?? 0);
         if ($lockedUntil > time()) {
             $this->render('auth/login', [
                 'error' => 'Demasiados intentos. Espere ' . ($lockedUntil - time()) . ' segundos.',
@@ -40,25 +40,19 @@ class AuthController extends BaseController
 
         $user = ($username !== '' && $plain !== '') ? (new User())->verify($username, $plain) : null;
         if ($user === null) {
-            $_SESSION['login_attempts'] = (int) ($_SESSION['login_attempts'] ?? 0) + 1;
-            if ($_SESSION['login_attempts'] >= self::MAX_ATTEMPTS) {
-                $_SESSION['login_locked_until'] = time() + self::LOCK_SECONDS;
-                $_SESSION['login_attempts'] = 0;
+            $GLOBALS['estado']['login_attempts'] = (int) ($GLOBALS['estado']['login_attempts'] ?? 0) + 1;
+            if ($GLOBALS['estado']['login_attempts'] >= self::MAX_ATTEMPTS) {
+                $GLOBALS['estado']['login_locked_until'] = time() + self::LOCK_SECONDS;
+                $GLOBALS['estado']['login_attempts'] = 0;
             }
             audit('login_failed', 'user', null);
             $this->render('auth/login', ['error' => 'Usuario o contraseña incorrectos.', 'username' => $username]);
             return;
         }
 
-        // Evita fijación de sesión
-        session_regenerate_id(true);
-        unset($_SESSION['login_attempts'], $_SESSION['login_locked_until']);
-        $_SESSION['user'] = [
-            'id' => (int) $user['id'],
-            'username' => (string) $user['username'],
-            'role' => (string) $user['role'],
-        ];
-        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+        unset($GLOBALS['estado']['login_attempts'], $GLOBALS['estado']['login_locked_until']);
+        Auth::login($user);
+        $GLOBALS['estado']['csrf'] = bin2hex(random_bytes(32));
         audit('login', 'user', (int) $user['id']);
         $this->redirect('dashboard');
     }
@@ -66,9 +60,9 @@ class AuthController extends BaseController
     /** POST: cierra la sesión. */
     public function logout(): void
     {
-        audit('logout', 'user', (int) ($_SESSION['user']['id'] ?? 0));
-        $_SESSION = [];
-        session_regenerate_id(true);
+        audit('logout', 'user', (int) ($GLOBALS['estado']['user']['id'] ?? 0));
+        Auth::logout();
+        $GLOBALS['estado'] = [];
         $this->redirect('auth');
     }
 }

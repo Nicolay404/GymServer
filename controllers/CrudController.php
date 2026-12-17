@@ -219,6 +219,63 @@ abstract class CrudController extends BaseController
     }
 
     // ------------------------------------------------------------
+    // API REST: mismas reglas y validación que los formularios
+    // ------------------------------------------------------------
+
+    /** @return array<int, array<string, mixed>> */
+    public function apiList(): array
+    {
+        return $this->listRows();
+    }
+
+    /** @return array<string, mixed>|false */
+    public function apiGet(int $id)
+    {
+        return $this->model()->getById($id);
+    }
+
+    public function apiDelete(int $id): void
+    {
+        $this->model()->delete($id);
+    }
+
+    /** Los módulos con reglas propias en store() no se escriben por la API. */
+    public function apiWritable(?int $id): bool
+    {
+        if ($id !== null) {
+            return !empty($this->fullMeta()['canEdit']);
+        }
+        return (new ReflectionMethod($this, 'store'))->getDeclaringClass()->getName() === self::class;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{0: int, 1: array<string, string>}
+     */
+    public function apiSave(array $input, ?int $id): array
+    {
+        $_POST = array_map(fn ($v) => is_bool($v) ? ($v ? '1' : '') : (is_scalar($v) ? (string) $v : ''), $input);
+        $data = $this->collect();
+        $errors = $this->validate($data) + $this->businessRules($data, $id);
+        if ($errors) {
+            return [0, $errors];
+        }
+        if ($id === null) {
+            $id = $this->model()->create($this->beforeSave($data, null));
+            $this->afterCreate($id, $data);
+        } else {
+            $this->model()->update($id, $this->beforeSave($data, $id));
+        }
+        return [$id, []];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function apiFields(): array
+    {
+        return $this->formFields();
+    }
+
+    // ------------------------------------------------------------
     // Internos
     // ------------------------------------------------------------
 
@@ -251,6 +308,10 @@ abstract class CrudController extends BaseController
      */
     protected function showForm(array $values, array $errors, ?int $id): void
     {
+        // SERVIDOR: datos rechazados -> 422 (ADR CS-005)
+        if ($errors) {
+            http_response_code(422);
+        }
         $this->render('crud/form', [
             'meta' => $this->fullMeta(),
             'fields' => $this->formFields(),

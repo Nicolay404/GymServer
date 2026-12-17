@@ -54,13 +54,14 @@ class SiteController extends BaseController
             $errors['email'] = 'Ya recibimos tu solicitud. Te contactaremos pronto.';
         }
         if ($errors) {
+            http_response_code(422); // datos rechazados (ADR CS-005)
             $this->renderHome($errors, $in);
             return;
         }
 
         $id = $leads->create($in + ['phone' => $in['phone'] ?: null, 'consent_date' => date('Y-m-d H:i:s')]);
         audit('create', 'lead', $id);
-        $_SESSION['trial_ok'] = $in['name'];
+        $GLOBALS['estado']['trial_ok'] = $in['name'];
         header('Location: ' . url('home') . '#unete');
         exit;
     }
@@ -72,8 +73,8 @@ class SiteController extends BaseController
     private function renderHome(array $errors, array $old): void
     {
         $site = new Site();
-        $ok = $_SESSION['trial_ok'] ?? null;
-        unset($_SESSION['trial_ok']);
+        $ok = $GLOBALS['estado']['trial_ok'] ?? null;
+        unset($GLOBALS['estado']['trial_ok']);
         $hourly = $site->hourly();
         $hourlyIsTypical = array_sum($hourly) === 0;
         if ($hourlyIsTypical) {

@@ -37,8 +37,7 @@ require_once BASE_PATH . '/config/helpers.php';
 // SERVIDOR: si hay clave configurada (nube), solo atiende al nodo CLIENTE
 $apiKey = (string) getenv('API_KEY');
 if ($apiKey !== '' && !hash_equals($apiKey, (string) ($_SERVER['HTTP_X_API_KEY'] ?? ''))) {
-    http_response_code(403);
-    die('Acceso solo a través del nodo cliente.');
+    Api::problem(403, 'Acceso solo a través del nodo cliente');
 }
 
 // SERVIDOR: cabeceras de seguridad enviadas al CLIENTE
@@ -54,18 +53,42 @@ header(
 // Evidencia de la arquitectura distribuida: qué nodo SERVIDOR respondió
 header('X-Served-By: ' . (gethostname() ?: 'servidor'));
 
-// SERVIDOR: sesión segura (CSRF + mensajes flash)
-session_set_cookie_params([
-    'httponly' => true,
-    'samesite' => 'Lax',
-    'secure' => (($_SERVER['HTTPS'] ?? '') === 'on')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
-]);
-session_start();
+// SERVIDOR: sin estado; la identidad llega en tokens firmados (ADR CS-004)
+Auth::boot();
 
-// SERVIDOR: obtiene parámetros de la petición del CLIENTE
-$controllerName = (string) ($_GET['controller'] ?? 'home');
-$action = (string) ($_GET['action'] ?? 'index');
+// SERVIDOR: toda petición entra por la API REST v1 (ADR CS-002)
+$path = (string) ($_SERVER['PATH_INFO'] ?? '');
+if (!str_starts_with($path, '/api/v1/')) {
+    Api::problem(404, 'Recurso no encontrado');
+}
+// Representación "vista" para la interfaz web; en otro caso, datos
+if (!str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), Api::VISTA)) {
+    try {
+        Api::handle($path);
+    } catch (Throwable $e) {
+        error_log('Unhandled: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+        Api::problem(500, 'Error interno del servidor');
+    }
+    exit;
+}
+
+$method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
+$route = Api::route($method, $path);
+if ($route === null) {
+    Api::problem(404, 'Recurso no encontrado');
+}
+[$controllerName, $action, $id] = $route;
+$_GET['controller'] = $controllerName;
+$_GET['action'] = $action;
+if ($id !== null) {
+    $_GET['id'] = (string) $id;
+    unset($_POST['id']);
+}
+// PHP solo llena $_POST en POST: PUT y DELETE se leen aquí
+if (in_array($method, ['PUT', 'DELETE'], true)) {
+    parse_str((string) file_get_contents('php://input'), $_POST);
+    unset($_POST['id']);
+}
 
 // SERVIDOR: lista blanca de controladores
 $controllers = [
@@ -86,45 +109,23 @@ $controllers = [
     'privacy' => 'PrivacyController',
 ];
 
-// SERVIDOR: lista blanca de acciones públicas
-$allowedActions = [
-    'index', 'create', 'store', 'edit', 'update', 'delete', 'show',
-    'addItem', 'deleteItem', 'checkout', 'release', 'sell', 'export',
-    'login', 'logout', 'trial',
-];
-
-// Acciones que modifican datos: solo por POST
-$writeActions = [
-    'store', 'update', 'delete', 'addItem', 'deleteItem', 'checkout', 'release', 'sell',
-    'login', 'logout', 'trial',
-];
-
-if (!isset($controllers[$controllerName]) || !in_array($action, $allowedActions, true)) {
-    http_response_code(404);
-    die('Recurso no encontrado');
-}
-
-$isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-
-if (in_array($action, $writeActions, true) && !$isPost) {
-    http_response_code(405);
-    die('Método no permitido');
-}
-
-// SERVIDOR: todo POST debe traer un token CSRF válido
-if ($isPost && !csrf_valid()) {
-    http_response_code(403);
-    die('Token CSRF inválido. Recargue la página e intente de nuevo.');
+// SERVIDOR: todo cambio debe traer un token CSRF válido
+if ($method !== 'GET' && !csrf_valid()) {
+    Api::problem(403, 'Token CSRF inválido', 'Recargue la página e intente de nuevo.');
 }
 
 // SERVIDOR: autenticación y autorización por rol
 if (!can_access($controllerName, $action)) {
-    if (empty($_SESSION['user'])) {
+    if (empty($GLOBALS['estado']['user'])) {
         header('Location: ' . url('auth'));
         exit;
     }
-    http_response_code(403);
-    die('No tiene permisos para esta acción.');
+    Api::problem(403, 'No tiene permisos para esta acción');
+}
+
+// Operaciones sensibles: además se consulta la lista de revocación
+if (in_array($action, ['delete', 'export'], true) && Auth::revoked()) {
+    Api::problem(403, 'La sesión fue revocada', 'Vuelva a iniciar sesión.');
 }
 
 $controllerClass = $controllers[$controllerName];
@@ -132,13 +133,11 @@ $controllerClass = $controllers[$controllerName];
 try {
     $controller = new $controllerClass();
     if (!method_exists($controller, $action)) {
-        http_response_code(404);
-        die('Acción no encontrada');
+        Api::problem(404, 'Acción no encontrada');
     }
     $controller->$action();
 } catch (Throwable $e) {
     // SERVIDOR: el detalle técnico queda en el log, no se expone al CLIENTE
     error_log('Unhandled: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
-    http_response_code(500);
-    die('Error interno del servidor.');
+    Api::problem(500, 'Error interno del servidor');
 }

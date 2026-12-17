@@ -14,9 +14,15 @@ services:
     hostname: nodo-cliente
     restart: unless-stopped
     environment:
-      API_URL: http://${SERVER_IP:?Defina SERVER_IP en el archivo .env}:8081
+      API_URL: https://${SERVER_IP:?Defina SERVER_IP en el archivo .env}:8081
       API_KEY: ${API_KEY:?Defina API_KEY en el archivo .env}
       NODE_IP: ${CLIENT_IP:?Defina CLIENT_IP en el archivo .env}
       TZ: America/Guayaquil
+      # HTTPS: confía en la CA del servidor y sirve con su propio certificado
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+      SERVER_CERT_PATH: /certs/cliente.pem
+      SERVER_KEY_PATH: /certs/cliente.key
+    volumes:
+      - ./certs:/certs:ro
     ports:
       - "8080:4321"

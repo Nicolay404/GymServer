@@ -121,8 +121,8 @@ class RoutineController extends CrudController
             $this->redirect('routine');
             return;
         }
-        $errors = $_SESSION['item_errors'] ?? [];
-        unset($_SESSION['item_errors']);
+        $errors = $GLOBALS['estado']['item_errors'] ?? [];
+        unset($GLOBALS['estado']['item_errors']);
         $this->render('routines/show', [
             'routine' => $routine,
             'goals' => self::goals(),
@@ -169,7 +169,7 @@ class RoutineController extends CrudController
             $errors[] = 'Descanso entre 0 y 600 segundos.';
         }
         if ($errors) {
-            $_SESSION['item_errors'] = $errors;
+            $GLOBALS['estado']['item_errors'] = $errors;
         } else {
             $this->routines->addExercise($id, $d);
             audit('add_exercise', 'routine', $id);

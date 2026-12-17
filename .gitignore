@@ -46,3 +46,7 @@ skills-lock.json
 # Variables de entorno locales
 .env
 .claude/
+
+.lighthouseci/
+certs/
+__pycache__/

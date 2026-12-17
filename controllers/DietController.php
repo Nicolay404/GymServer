@@ -124,8 +124,8 @@ class DietController extends CrudController
             return;
         }
         audit('view', 'diet', $id);
-        $errors = $_SESSION['item_errors'] ?? [];
-        unset($_SESSION['item_errors']);
+        $errors = $GLOBALS['estado']['item_errors'] ?? [];
+        unset($GLOBALS['estado']['item_errors']);
         $this->render('diets/show', [
             'plan' => $plan,
             'goals' => self::goals(),
@@ -167,7 +167,7 @@ class DietController extends CrudController
             $errors[] = 'Proteína entre 0 y 300 g.';
         }
         if ($errors) {
-            $_SESSION['item_errors'] = $errors;
+            $GLOBALS['estado']['item_errors'] = $errors;
         } else {
             $this->plans->addMeal($id, $d);
             audit('add_meal', 'diet', $id);

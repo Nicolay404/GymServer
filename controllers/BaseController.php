@@ -54,7 +54,7 @@ abstract class BaseController
             'lead', 'payment', 'service', 'product', 'routine', 'diet',
         ];
         $usesPanel = $view !== 'site/home' && $view !== 'auth/login';
-        $user = $_SESSION['user'] ?? null;
+        $user = $GLOBALS['estado']['user'] ?? null;
 
         return [
             'csrf' => csrf_token(),
